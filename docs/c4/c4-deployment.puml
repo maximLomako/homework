@@ -1,0 +1,49 @@
+@startuml c4-deployment
+!include <C4/C4_Deployment>
+
+title Deployment Diagram — Telegram-бот — локальная разработка
+
+Deployment_Node(devMachine, "Компьютер разработчика", "macOS") {
+    Deployment_Node(nodeProcess, "Процесс Node.js", "Node.js, PUBLIC_URL=... npm start") {
+        Container(webhookServer, "Webhook-сервер бота", "Hono 4.13, @hono/node-server 2.1", "Слушает http://localhost:4000 (env PORT)")
+    }
+    Deployment_Node(cloudflaredProcess, "Процесс cloudflared", "cloudflared, npm run tunnel") {
+        Container(tunnelClient, "Клиент туннеля", "cloudflared tunnel --url http:~//localhost:4000", "Пересылает трафик с публичного адреса на localhost:4000")
+    }
+    Deployment_Node(fileSystem, "Файловая система", "корень репозитория") {
+        ContainerDb(secrets, "Файл секретов", "token.mjs", "TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET, WEATHER_API_KEY; исключён из git")
+    }
+}
+
+Deployment_Node(cloudflareEdge, "Cloudflare", "Quick Tunnel") {
+    Container(publicEndpoint, "Публичный HTTPS-адрес", "*.trycloudflare.com", "Случайный адрес, меняется при каждом запуске туннеля")
+}
+
+Deployment_Node(telegramCloud, "Telegram", "api.telegram.org") {
+    System_Ext(telegram, "Telegram Bot API", "Доставляет update на webhook, принимает sendMessage и setWebhook")
+}
+
+Deployment_Node(weatherCloud, "WeatherAPI.com", "api.weatherapi.com") {
+    System_Ext(weatherApi, "WeatherAPI", "GET /v1/current.json")
+}
+
+Deployment_Node(frankfurterCloud, "Frankfurter", "api.frankfurter.dev") {
+    System_Ext(frankfurter, "Frankfurter API", "GET /v1/latest")
+}
+
+Deployment_Node(nagerCloud, "Nager.Date", "date.nager.at") {
+    System_Ext(nagerDate, "Nager.Date API", "GET /api/v3/CountryInfo, /NextPublicHolidays")
+}
+
+Rel(telegram, publicEndpoint, "Присылает update", "HTTPS POST /telegram/webhook")
+Rel(tunnelClient, publicEndpoint, "Держит исходящее соединение туннеля")
+Rel(publicEndpoint, tunnelClient, "Передаёт запросы по туннелю")
+Rel(tunnelClient, webhookServer, "POST /telegram/webhook", "HTTP localhost:4000")
+Rel(webhookServer, telegram, "sendMessage, setWebhook", "HTTPS, JSON")
+Rel(webhookServer, weatherApi, "Текущая погода", "HTTPS, JSON")
+Rel(webhookServer, frankfurter, "Курс к USD", "HTTPS, JSON")
+Rel(webhookServer, nagerDate, "Праздники", "HTTPS, JSON")
+Rel(webhookServer, secrets, "Импортирует при старте", "ES import ./token.mjs")
+
+SHOW_LEGEND()
+@enduml

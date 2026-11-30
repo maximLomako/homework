@@ -1,0 +1,13 @@
+{
+  "name": "telegram-bot-homework",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs",
+    "tunnel": "cloudflared tunnel --url http://localhost:4000"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.22"
+  }
+}

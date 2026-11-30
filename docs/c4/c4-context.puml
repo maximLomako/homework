@@ -1,0 +1,28 @@
+@startuml c4-context
+!include <C4/C4_Context>
+
+title System Context — Telegram-бот с командами /weather, /convert, /holidays
+
+Person(telegramUser, "Пользователь Telegram", "Отправляет боту команды /start, /weather, /convert, /holidays")
+Person(developer, "Разработчик", "Запускает сервер и туннель, передаёт публичный адрес в PUBLIC_URL")
+
+System(bot, "Telegram-бот", "Отвечает на команды: погода в городе, перевод суммы в USD, ближайшие праздники в стране")
+
+System_Ext(telegram, "Telegram", "Мессенджер и Bot API: доставляет update через webhook, принимает sendMessage и setWebhook")
+System_Ext(cloudflare, "Cloudflare Quick Tunnel", "Даёт локальному серверу публичный HTTPS-адрес *.trycloudflare.com")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода по названию города; нужен API-ключ")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют Европейского ЦБ; без ключа")
+System_Ext(nagerDate, "Nager.Date", "Государственные праздники по странам; без ключа")
+
+Rel(telegramUser, telegram, "Пишет команды боту", "приложение Telegram")
+Rel(telegram, cloudflare, "Присылает update", "HTTPS POST /telegram/webhook")
+Rel(cloudflare, bot, "Пересылает запрос", "HTTP localhost:4000")
+Rel(bot, telegram, "Регистрирует webhook, отправляет ответы", "HTTPS, JSON")
+Rel(bot, weatherApi, "Запрашивает текущую погоду", "HTTPS GET /v1/current.json")
+Rel(bot, frankfurter, "Запрашивает курс к USD", "HTTPS GET /v1/latest")
+Rel(bot, nagerDate, "Запрашивает страну и ближайшие праздники", "HTTPS GET /api/v3")
+Rel(developer, bot, "Запускает", "PUBLIC_URL=... npm start")
+Rel(developer, cloudflare, "Запускает туннель", "npm run tunnel")
+
+SHOW_LEGEND()
+@enduml

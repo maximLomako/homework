@@ -1,0 +1,32 @@
+@startuml c4-container
+!include <C4/C4_Container>
+
+title Container Diagram — Telegram-бот с командами /weather, /convert, /holidays
+
+Person(telegramUser, "Пользователь Telegram", "Отправляет боту команды")
+Person(developer, "Разработчик", "Запускает сервер и туннель")
+
+System_Ext(telegram, "Telegram", "Мессенджер и Bot API")
+System_Ext(cloudflare, "Cloudflare Quick Tunnel", "Публичный HTTPS-адрес *.trycloudflare.com")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода; нужен API-ключ")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют ЕЦБ; без ключа")
+System_Ext(nagerDate, "Nager.Date", "Государственные праздники; без ключа")
+
+System_Boundary(bot, "Telegram-бот") {
+    Container(webhookServer, "Webhook-сервер бота", "Node.js, Hono 4.13, @hono/node-server 2.1", "Принимает POST /telegram/webhook, проверяет секрет, разбирает команду, ходит во внешние API и отвечает через Bot API; при старте вызывает setWebhook")
+    ContainerDb(secrets, "Файл секретов", "ES-модуль token.mjs", "TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET, WEATHER_API_KEY; исключён из git")
+}
+
+Rel(telegramUser, telegram, "Пишет команды боту")
+Rel(telegram, cloudflare, "Присылает update", "HTTPS POST /telegram/webhook")
+Rel(cloudflare, webhookServer, "Пересылает запрос", "HTTP POST localhost:4000/telegram/webhook")
+Rel(webhookServer, telegram, "sendMessage, setWebhook", "HTTPS, JSON")
+Rel(webhookServer, weatherApi, "GET /v1/current.json?q=<город>", "HTTPS, JSON")
+Rel(webhookServer, frankfurter, "GET /v1/latest?base=<валюта>&symbols=USD", "HTTPS, JSON")
+Rel(webhookServer, nagerDate, "GET /api/v3/CountryInfo, /NextPublicHolidays", "HTTPS, JSON")
+Rel(webhookServer, secrets, "Импортирует токен, секрет и ключ", "ES import")
+Rel(developer, webhookServer, "Запускает", "PUBLIC_URL=... npm start")
+Rel(developer, cloudflare, "Запускает туннель", "npm run tunnel")
+
+SHOW_LEGEND()
+@enduml

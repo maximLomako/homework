@@ -1,0 +1,73 @@
+@startuml c4-component
+!include <C4/C4_Component>
+
+title Component Diagram — Webhook-сервер бота
+
+System_Ext(telegram, "Telegram", "Мессенджер и Bot API")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют ЕЦБ")
+System_Ext(nagerDate, "Nager.Date", "Государственные праздники")
+ContainerDb(secrets, "Файл секретов", "ES-модуль token.mjs", "TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET, WEATHER_API_KEY")
+
+Container_Boundary(webhookServer, "Webhook-сервер бота") {
+    Component(bootstrap, "Запуск и регистрация webhook", "index.mjs, @hono/node-server", "Запускает сервер на PORT или 4000, при старте вызывает setWebHook(PUBLIC_URL + /telegram/webhook)")
+
+    Boundary(presentation, "presentation/") {
+        Component(webhookHttp, "HTTP-слой webhook", "Hono: http-app.mjs, telegram-webhook-router.mjs", "POST /telegram/webhook: проверка секрета, разбор JSON update, всегда 200 для Telegram")
+        Component(commandRouter, "Роутер команд", "telegram-command-router.mjs", "Делит текст на команду и аргументы, вызывает use case, при исключении вызывает сценарий ошибки")
+    }
+
+    Boundary(application, "application/") {
+        Component(startUc, "Сценарий /start", "start-use-case.mjs", "Приветствие и список команд")
+        Component(weatherUc, "Сценарий /weather", "get-weather-use-case.mjs", "Проверяет город, получает погоду, формирует текст ответа")
+        Component(convertUc, "Сценарий /convert", "convert-to-usd-use-case.mjs", "Проверяет сумму и код валюты, получает курс, считает сумму в USD")
+        Component(holidaysUc, "Сценарий /holidays", "get-holidays-use-case.mjs", "Проверяет код страны, получает до 5 ближайших праздников")
+        Component(unknownUc, "Сценарий неизвестного ввода", "unknown-input-use-case.mjs", "Подсказка отправить /start на текст, стикер или неизвестную команду")
+        Component(errorUc, "Сценарий непредвиденной ошибки", "unexpected-error-use-case.mjs", "Сообщает пользователю, что что-то пошло не так")
+    }
+
+    Boundary(adapters, "adapters/") {
+        Component(telegramClient, "Клиент Telegram Bot API", "telegram-api-client.mjs, fetch", "sendMessage, setWebHook")
+        Component(weatherClient, "Клиент WeatherAPI", "weather-api-client.mjs", "getCurrentWeather(city) → { ok, weather } | { ok: false, reason }")
+        Component(frankfurterClient, "Клиент Frankfurter", "frankfurter-api-client.mjs", "getRate(from, to) → { ok, rate, date } | { ok: false, reason }")
+        Component(nagerClient, "Клиент Nager.Date", "nager-date-api-client.mjs", "getCountry(code), getNextPublicHolidays(code)")
+        Component(jsonHttp, "HTTP-клиент JSON", "json-http-client.mjs, fetch", "GET с таймаутом 10 с; сетевые сбои возвращает как { ok: false, status: 0 }")
+    }
+}
+
+Rel(telegram, webhookHttp, "Присылает update через Cloudflare Tunnel", "HTTP POST /telegram/webhook")
+Rel(bootstrap, webhookHttp, "Передаёт запросы", "httpApp.fetch")
+Rel(bootstrap, telegramClient, "Вызывает при старте", "setWebHook(webhookUrl)")
+Rel(webhookHttp, commandRouter, "Передаёт message", "handle(message)")
+
+Rel(commandRouter, startUc, "/start", "execute")
+Rel(commandRouter, weatherUc, "/weather <город>", "execute")
+Rel(commandRouter, convertUc, "/convert <сумма> <валюта>", "execute")
+Rel(commandRouter, holidaysUc, "/holidays <код>", "execute")
+Rel(commandRouter, unknownUc, "всё остальное", "execute")
+Rel(commandRouter, errorUc, "при исключении", "execute")
+
+Rel(weatherUc, weatherClient, "getCurrentWeather")
+Rel(convertUc, frankfurterClient, "getRate(currency, USD)")
+Rel(holidaysUc, nagerClient, "getCountry, getNextPublicHolidays")
+Rel(startUc, telegramClient, "sendMessage")
+Rel(weatherUc, telegramClient, "sendMessage")
+Rel(convertUc, telegramClient, "sendMessage")
+Rel(holidaysUc, telegramClient, "sendMessage")
+Rel(unknownUc, telegramClient, "sendMessage")
+Rel(errorUc, telegramClient, "sendMessage")
+
+Rel(weatherClient, jsonHttp, "get(url)")
+Rel(frankfurterClient, jsonHttp, "get(url)")
+Rel(nagerClient, jsonHttp, "get(url)")
+Rel(jsonHttp, weatherApi, "GET /v1/current.json", "HTTPS")
+Rel(jsonHttp, frankfurter, "GET /v1/latest", "HTTPS")
+Rel(jsonHttp, nagerDate, "GET /api/v3/...", "HTTPS")
+Rel(telegramClient, telegram, "sendMessage, setWebhook", "HTTPS, JSON")
+
+Rel(webhookHttp, secrets, "Читает TELEGRAM_WEBHOOK_SECRET")
+Rel(telegramClient, secrets, "Читает TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET")
+Rel(weatherClient, secrets, "Читает WEATHER_API_KEY")
+
+SHOW_LEGEND()
+@enduml
