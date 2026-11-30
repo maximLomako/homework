@@ -15,15 +15,11 @@
 
 `/holidays KZ` показывает пять ближайших государственных праздников страны по её двухбуквенному коду ISO 3166-1. Это помогает заранее понять, когда в стране выходные: планировать встречи с коллегами или поездку и не попасть в день, когда всё закрыто.
 
-## Скриншоты
+## Скриншот
 
-| `/weather` | `/convert` |
-|---|---|
-| ![Ответ на /weather](docs/screenshots/weather.png) | ![Ответ на /convert](docs/screenshots/convert.png) |
+Диалог с ботом: `/start`, `/weather`, `/convert` (с ошибкой формата и с правильным вводом) и `/holidays` ⭐.
 
-| `/holidays` ⭐ | Обычный текст вместо команды |
-|---|---|
-| ![Ответ на /holidays](docs/screenshots/holidays.png) | ![Ответ на неизвестный ввод](docs/screenshots/unknown-input.png) |
+<img src="docs/screenshot.png" alt="Диалог с ботом: /start, /weather, /convert, /holidays" width="530">
 
 ## Обработка ошибок
 
