@@ -2,6 +2,7 @@ import { telegramApiClient } from "../adapter/telegram-api-client.mjs";
 import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
 import { getDogPhotoUseCase } from "../application/get-dog-photo-use-case.mjs";
 import { getHolidaysUseCase } from "../application/get-holidays-use-case.mjs";
+import { getRandomFactUseCase } from "../application/get-random-fact-use-case.mjs";
 import { getJokeUseCase } from "../application/get-joke-use-case.mjs";
 import { getWeatherUseCase } from "../application/get-weather-use-case.mjs";
 import { startGreetingUseCase } from "../application/start-greeting-use-case.mjs";
@@ -11,6 +12,7 @@ import { convertCurrencyPresenter } from "./convert-currency-presenter.mjs";
 import { getDogPhotoPresenter } from "./get-dog-photo-presenter.mjs";
 import { getHolidaysPresenter } from "./get-holidays-presenter.mjs";
 import { getJokePresenter } from "./get-joke-presenter.mjs";
+import { getRandomFactPresenter } from "./get-random-fact-presenter.mjs";
 import { getWeatherPresenter } from "./get-weather-presenter.mjs";
 import { startGreetingPresenter } from "./start-greeting-presenter.mjs";
 import { unrecognizedMessagePresenter } from "./unrecognized-message-presenter.mjs";
@@ -28,6 +30,8 @@ const routes = new Map([
     ({ text: getJokePresenter.present(await getJokeUseCase.execute(parseJokeArgs(args))) })],
   ["/holidays", async ({ args }) =>
     ({ text: getHolidaysPresenter.present(await getHolidaysUseCase.execute(parseHolidaysArgs(args))) })],
+  ["/fact", async () =>
+    ({ text: getRandomFactPresenter.present(await getRandomFactUseCase.execute()) })],
   ["/dog", async () => {
     const result = await getDogPhotoUseCase.execute();
     return result.status === "ok"

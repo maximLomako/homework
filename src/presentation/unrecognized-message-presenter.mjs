@@ -9,6 +9,7 @@ export const unrecognizedMessagePresenter = {
       "/joke [категория] - шутка, например /joke programming",
       "/dog - случайное фото собаки",
       "/holidays <код страны> - ближайшие праздники, например /holidays KZ",
+      "/fact - случайный факт",
     ].join("\n");
   },
 };
