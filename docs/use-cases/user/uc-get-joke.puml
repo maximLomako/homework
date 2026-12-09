@@ -1,0 +1,41 @@
+@startuml UC_GetJoke
+title Сценарий — Шутка
+
+actor "Пользователь" as user
+participant "Бот" as bot
+
+note over user, bot
+    Формат: /joke или /joke <категория>
+    Категория — одно слово из латинских букв, регистр не важен
+    Без категории — шутка из любой категории
+    Шутки только безопасные, текст на английском, без перевода
+end note
+
+user -> bot : /joke programming
+activate bot
+alt Шутка из одной части
+    bot --> user : "😄 A joke."
+    note right of bot
+        Переводы строк внутри шутки сохраняются
+    end note
+else Шутка из двух частей
+    bot --> user : "😄 What do you call a pile of kittens?\n\nA meowntain."
+    note right of bot
+        Завязка, пустая строка, развязка
+    end note
+else Лишние слова после категории
+    bot --> user : "🤔 Не понял запрос.\nФормат: /joke или /joke <категория>\nНапример: /joke programming"
+else Категория не найдена
+    bot --> user : "❌ Не нашёл шуток в категории «foo».\nФормат: /joke или /joke <категория>\nНапример: /joke programming"
+    note right of bot
+        Неизвестная категория, категория без
+        безопасных шуток (dark) или не одно слово
+        из букв (programming,pun). Категория —
+        как её написал пользователь
+    end note
+else Шутки сейчас недоступны
+    bot --> user : "⚠️ Сервис шуток сейчас недоступен, попробуй позже."
+end
+deactivate bot
+
+@enduml

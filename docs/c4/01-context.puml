@@ -1,21 +1,23 @@
 @startuml C4_Context
 !include <C4/C4_Context>
 
-title System Context — Telegram-бот: валюты и погода
+title System Context — Telegram-бот: валюты, погода и шутки
 
 Person(user, "Пользователь", "Пишет боту в личные сообщения или в группе")
 
-System(bot, "Telegram-бот", "Приветствует, пересчитывает валюты, показывает погоду, подсказывает команды")
+System(bot, "Telegram-бот", "Приветствует, пересчитывает валюты, показывает погоду, присылает шутки, подсказывает команды")
 
 System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
 System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в городах")
+System_Ext(jokeapi, "JokeAPI", "Случайные шутки")
 
 Rel(user, telegram, "Пишет команды и читает ответы")
 Rel(telegram, bot, "Передаёт сообщения пользователя")
 Rel(bot, telegram, "Отправляет ответы")
 Rel(bot, frankfurter, "Запрашивает курс валют")
 Rel(bot, weatherapi, "Запрашивает погоду")
+Rel(bot, jokeapi, "Запрашивает шутку")
 
 SHOW_LEGEND()
 @enduml

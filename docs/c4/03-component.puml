@@ -6,6 +6,7 @@ title Component Diagram — Webhook-сервер бота (обзор)
 System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
 System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в городах")
+System_Ext(jokeapi, "JokeAPI", "Случайные шутки")
 
 Container_Boundary(bot_server, "Webhook-сервер бота") {
     Component(bootstrap, "Запуск", "JavaScript Module", "Поднимает HTTP-сервер и регистрирует webhook")
@@ -17,6 +18,7 @@ Container_Boundary(bot_server, "Webhook-сервер бота") {
         Component(start_greeting_presenter, "Start Greeting Presenter", "JavaScript Module", "Текст ответа: greeting")
         Component(convert_presenter, "Convert Currency Presenter", "JavaScript Module", "Текст ответа: conversion (одна или несколько валют), invalidRequest, tooManyCurrencies, unknownCurrency, ratesUnavailable")
         Component(weather_presenter, "Get Weather Presenter", "JavaScript Module", "Текст ответа: weather, cityMissing, cityNotFound, weatherUnavailable")
+        Component(joke_presenter, "Get Joke Presenter", "JavaScript Module", "Текст ответа: joke (одна или две части), invalidRequest, categoryNotFound, jokeUnavailable")
         Component(unrecognized_message_presenter, "Unrecognized Message Presenter", "JavaScript Module", "Текст ответа: commandList")
     }
 
@@ -24,6 +26,7 @@ Container_Boundary(bot_server, "Webhook-сервер бота") {
         Component(start_greeting_uc, "Start Greeting Use Case", "JavaScript Module", "Приветствие по /start: возвращает имя пользователя")
         Component(convert_uc, "Convert Currency Use Case", "JavaScript Module", "Проверяет сумму и до 5 целевых валют, получает курсы, считает результат по каждой")
         Component(weather_uc, "Get Weather Use Case", "JavaScript Module", "Проверяет город, получает погоду")
+        Component(joke_uc, "Get Joke Use Case", "JavaScript Module", "Проверяет категорию (одно слово из латинских букв, пусто → Any), получает шутку")
         Component(unrecognized_message_uc, "Unrecognized Message Use Case", "JavaScript Module", "Любое другое сообщение: предложить список команд")
     }
 
@@ -31,6 +34,7 @@ Container_Boundary(bot_server, "Webhook-сервер бота") {
         Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения, регистрирует webhook")
         Component(frankfurter_client, "Frankfurter API Client", "JavaScript Module, fetch", "Получает курсы из одной валюты в несколько")
         Component(weather_client, "Weather API Client", "JavaScript Module, fetch", "Получает текущую погоду")
+        Component(joke_client, "Joke API Client", "JavaScript Module, fetch", "Получает шутку в безопасном режиме, таймаут 5 с; error code 106 → нет шуток, остальные ошибки → недоступен")
     }
 }
 
@@ -38,6 +42,7 @@ note as scenarios
     Связи внутри сценариев — на отдельных диаграммах:
     03-component-convert-currency — /convert
     03-component-get-weather — /weather
+    03-component-get-joke — /joke
     03-component-simple-replies — /start и всё остальное
 
     В каждом сценарии Command Router вызывает use case,
@@ -53,6 +58,7 @@ Rel(command_router, telegram_client, "Отправляет ответ")
 Rel(telegram_client, telegram, "Вызывает Bot API", "HTTPS, setWebhook, sendMessage")
 Rel(frankfurter_client, frankfurter, "Запрашивает курсы всех валют одним запросом", "HTTPS, GET /v2/rates?base=&quotes=")
 Rel(weather_client, weatherapi, "Запрашивает погоду с API-ключом", "HTTPS, GET /v1/current.json")
+Rel(joke_client, jokeapi, "Запрашивает шутку без ключа", "HTTPS, GET /joke/<Категория>?safe-mode")
 
 SHOW_LEGEND()
 @enduml

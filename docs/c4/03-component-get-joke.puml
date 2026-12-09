@@ -1,0 +1,38 @@
+@startuml 03-component-get-joke
+!include <C4/C4_Component>
+
+title Component Diagram — сценарий /joke (Get Joke)
+
+System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
+System_Ext(jokeapi, "JokeAPI", "Случайные шутки")
+
+Container_Boundary(bot_server, "Webhook-сервер бота") {
+    Boundary(presentation, "presentation", "Слой") {
+        Component(webhook_router, "Webhook Router", "Hono Router", "Проверяет секретный токен, извлекает данные из update")
+        Component(command_router, "Command Router", "JavaScript Module", "Выбирает сценарий по первому слову, передаёт результат presenter'у, отправляет готовый текст")
+        Component(args_parser, "Command Args Parser", "JavaScript Module", "Разбирает слова после команды в данные для use case")
+        Component(joke_presenter, "Get Joke Presenter", "JavaScript Module", "Текст ответа: joke (одна или две части), invalidRequest, categoryNotFound, jokeUnavailable")
+    }
+
+    Boundary(application, "application", "Слой") {
+        Component(joke_uc, "Get Joke Use Case", "JavaScript Module", "Проверяет категорию (одно слово из латинских букв, пусто → Any), получает шутку")
+    }
+
+    Boundary(adapter, "adapter", "Слой") {
+        Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения, регистрирует webhook")
+        Component(joke_client, "Joke API Client", "JavaScript Module, fetch", "Получает шутку в безопасном режиме, таймаут 5 с; error code 106 → нет шуток, остальные ошибки → недоступен")
+    }
+}
+
+Rel(telegram, webhook_router, "Присылает /joke programming", "HTTPS, POST /telegram/webhook")
+Rel(webhook_router, command_router, "Передаёт сообщение")
+Rel(command_router, args_parser, "Разбирает аргументы")
+Rel(command_router, joke_uc, "Передаёт категорию, получает результат")
+Rel(joke_uc, joke_client, "Получает шутку")
+Rel(command_router, joke_presenter, "Передаёт результат, получает текст")
+Rel(command_router, telegram_client, "Отправляет ответ")
+Rel(joke_client, jokeapi, "Запрашивает шутку без ключа", "HTTPS, GET /joke/<Категория>?safe-mode")
+Rel(telegram_client, telegram, "Вызывает Bot API", "HTTPS, sendMessage")
+
+SHOW_LEGEND()
+@enduml

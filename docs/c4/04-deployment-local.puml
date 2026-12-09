@@ -9,6 +9,7 @@ System_Ext(telegram, "Telegram", "Доставляет сообщения меж
 System_Ext(cloudflare, "Cloudflare Quick Tunnel", "Временный публичный HTTPS-адрес *.trycloudflare.com")
 System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в городах")
+System_Ext(jokeapi, "JokeAPI", "Случайные шутки")
 
 Deployment_Node(dev_machine, "Компьютер разработчика", "macOS") {
     Deployment_Node(cloudflared, "cloudflared", "процесс, pnpm tunnel", "Клиент туннеля до порта 4000")
@@ -32,6 +33,7 @@ Rel(cloudflared, bot_server, "Передаёт запросы", "HTTP, порт 
 Rel(bot_server, telegram, "Регистрирует webhook, отправляет ответы", "HTTPS, setWebhook, sendMessage")
 Rel(bot_server, frankfurter, "Запрашивает курсы всех валют одним запросом", "HTTPS, GET /v2/rates?base=&quotes=")
 Rel(bot_server, weatherapi, "Запрашивает погоду с API-ключом", "HTTPS, GET /v1/current.json")
+Rel(bot_server, jokeapi, "Запрашивает случайную шутку без ключа", "HTTPS, GET /joke/<Категория>?safe-mode")
 
 SHOW_LEGEND()
 @enduml
