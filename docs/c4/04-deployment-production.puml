@@ -4,15 +4,15 @@
 title Deployment Diagram — Telegram-бот (production, Render)
 
 Person(user, "Пользователь", "Пишет боту в личные сообщения или в группе")
-Person(developer, "Разработчик", "Пушит код в main")
+Person(developer, "Разработчик", "Пушит код в ветку week2")
 
-System_Ext(github, "GitHub", "Репозиторий telegram-bots, ветка main")
+System_Ext(github, "GitHub", "Репозиторий homework, ветка week2")
 System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
 System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в городах")
 
-Deployment_Node(render, "Render", "render.com, Blueprint 02-bot/render.yaml") {
-    Deployment_Node(web_service, "Web Service ask-me-bot", "plan free, rootDir 02-bot, https://ask-me-bot-4e0b.onrender.com") {
+Deployment_Node(render, "Render", "render.com, Blueprint render.yaml") {
+    Deployment_Node(web_service, "Web Service ask-me-bot-week2", "plan free, healthCheckPath /health") {
         Deployment_Node(node_runtime, "Node.js 24", "процесс, pnpm start, порт от Render") {
             Container(bot_server, "Webhook-сервер бота", "Node.js, Hono", "Принимает обновления, определяет команду, готовит и отправляет ответ")
         }
@@ -27,7 +27,8 @@ note right of web_service
 end note
 
 Rel(developer, github, "Пушит изменения", "git push")
-Rel(github, web_service, "Запускает автодеплой при изменениях в 02-bot")
+Rel(github, web_service, "Запускает автодеплой при изменениях бота (docs/ не запускает)")
+Rel(web_service, bot_server, "Проверяет живость сервиса", "HTTPS, GET /health → 200 OK")
 
 Rel(user, telegram, "Пишет команды и читает ответы")
 Rel(telegram, bot_server, "Присылает обновления", "HTTPS, POST /telegram/webhook; TLS завершает Render")
