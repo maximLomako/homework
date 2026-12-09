@@ -1,11 +1,11 @@
 @startuml C4_Context
 !include <C4/C4_Context>
 
-title System Context — Telegram-бот: валюты, погода, шутки, фото собак и праздники
+title System Context — Telegram-бот: валюты, погода, шутки, фото собак, праздники и факты
 
 Person(user, "Пользователь", "Пишет боту в личные сообщения или в группе")
 
-System(bot, "Telegram-бот", "Приветствует, пересчитывает валюты, показывает погоду, присылает шутки и фото собак, показывает праздники, подсказывает команды")
+System(bot, "Telegram-бот", "Приветствует, пересчитывает валюты, показывает погоду, присылает шутки и фото собак, показывает праздники, рассказывает факты, подсказывает команды")
 
 System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
 System_Ext(frankfurter, "Frankfurter", "Курсы валют")
@@ -13,6 +13,7 @@ System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в гор�
 System_Ext(jokeapi, "JokeAPI", "Случайные шутки")
 System_Ext(dogceo, "Dog CEO", "Случайные фото собак")
 System_Ext(nager, "Nager.Date", "Государственные праздники стран")
+System_Ext(uselessfacts, "Useless Facts", "Случайные факты")
 
 Rel(user, telegram, "Пишет команды и читает ответы")
 Rel(telegram, bot, "Передаёт сообщения пользователя")
@@ -22,6 +23,7 @@ Rel(bot, weatherapi, "Запрашивает погоду")
 Rel(bot, jokeapi, "Запрашивает шутку")
 Rel(bot, dogceo, "Запрашивает адрес случайного фото")
 Rel(bot, nager, "Запрашивает страну и ближайшие праздники")
+Rel(bot, uselessfacts, "Запрашивает случайный факт")
 Rel(telegram, dogceo, "Скачивает фото по URL (images.dog.ceo)")
 
 SHOW_LEGEND()

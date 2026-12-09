@@ -3,7 +3,7 @@
 ## Три слоя
 
 - `application/` — правила и сценарии бота. Use case получает готовые данные (`execute(input)`), проверяет бизнес-правила, обращается к внешним сервисам через `adapter` и возвращает результат данными (`{ status, ... }`). Тексты для пользователя не формирует, про Telegram не знает и не знает, как пришло обновление (опрос или webhook).
-- `adapter/` — взаимодействие с внешними API (Telegram, сервисы курсов, погоды, шуток — JokeAPI, фото собак — Dog CEO и праздников — Nager.Date): HTTP-запросы и преобразование данных на границе с API.
+- `adapter/` — взаимодействие с внешними API (Telegram, сервисы курсов, погоды, шуток — JokeAPI, фото собак — Dog CEO, праздников — Nager.Date и фактов — Useless Facts): HTTP-запросы и преобразование данных на границе с API.
 - `presentation/` — приём обновлений (опрос или HTTP-роуты), проверка запроса, разбор команды в данные для use case и вызов `application`. Presenter (`<сценарий>-presenter.mjs`, по одному на use case) превращает результат use case в текст ответа. Готовый текст или фото отправляет роутер команд через `adapter`.
 - Корневой `src/index.mjs` только собирает запуск бота.
 
@@ -21,7 +21,7 @@
 
 Импорты идут только в одну сторону: `presentation → application → adapter`, обратных нет. `application` не импортирует `presentation`: presenter лежит в `presentation`, его вызывает роутер команд, а use case о presenter'е не знает и возвращает только данные.
 
-`presentation` импортирует `adapter` напрямую только ради Telegram: роутер команд отправляет готовый текст или фото через Telegram API Client. Внешние сервисы данных (курсы, погода, шутки, фото собак, праздники) вызывает только use case.
+`presentation` импортирует `adapter` напрямую только ради Telegram: роутер команд отправляет готовый текст или фото через Telegram API Client. Внешние сервисы данных (курсы, погода, шутки, фото собак, праздники, факты) вызывает только use case.
 
 Маршрут возвращает `{ text }` или `{ photoUrl, failureText }`; что отправить, решает роутер команд. Use case возвращает адрес картинки данными, presenter — только строки.
 
@@ -36,7 +36,7 @@
 
 - `docs/specs/` — ТЗ, источник требований. Диаграммы описывают целевое состояние по ним.
 - `docs/use-cases/user/uc-<сценарий>.puml` — сценарии глазами пользователя, бот как чёрный ящик.
-- `docs/c4/` — C4: `01-context`, `02-container` (продакшен), `04-deployment-local` (локальная разработка с туннелем) и `04-deployment-production` (Render); компоненты разбиты по сценариям: `03-component.puml` — обзор всех компонентов без связей внутри сценариев, `03-component-<сценарий>.puml` — связи одного сценария (`convert-currency`, `get-weather`, `get-joke`, `get-dog-photo`, `get-holidays`, `simple-replies`).
+- `docs/c4/` — C4: `01-context`, `02-container` (продакшен), `04-deployment-local` (локальная разработка с туннелем) и `04-deployment-production` (Render); компоненты разбиты по сценариям: `03-component.puml` — обзор всех компонентов без связей внутри сценариев, `03-component-<сценарий>.puml` — связи одного сценария (`convert-currency`, `get-weather`, `get-joke`, `get-dog-photo`, `get-holidays`, `get-random-fact`, `simple-replies`).
 - Имена совпадают везде: `uc-get-weather.puml` → `get-weather-use-case.mjs`, `get-weather-presenter.mjs`, компоненты `Get Weather Use Case` и `Get Weather Presenter`.
 - Диаграммы хранятся только как `.puml`, SVG в репозиторий не кладём.
 - Новая команда = маршрут в `telegram-command-router.mjs` + use case + presenter + `uc-<сценарий>.puml` + `03-component-<сценарий>.puml`; в обзоре `03-component.puml` — новые компоненты и строка в заметке со списком сценариев.
@@ -71,6 +71,15 @@
 2. Код страны — ровно две латинские буквы (`^[a-z]{2}$` без учёта регистра), в запрос и в текст ошибки — в верхнем регистре; пусто, другая длина или лишние слова → «Не понял запрос» без запроса к API.
 3. Use case возвращает не больше 5 праздников; presenter пишет строку `ДД.ММ.ГГГГ - localName (name)`; если `localName` и `name` совпадают — одно название. Пустой список → «Ближайших праздников … не нашлось».
 4. Адрес — `HOLIDAYS_API_URL`, по умолчанию `https://date.nager.at/api/v3`; ключ не нужен.
+
+### Useless Facts (`/fact`, сценарий `get-random-fact`)
+
+Своя доработка (⭐); ТЗ — `docs/specs/07-fact.md`. Проверено запросами `curl` 08–09.12.2026.
+
+1. Запрос `GET /facts/random?language=en`, без ключа; факты только на английском, как шутки. Успех — `200` JSON, из ответа берём только `text`. Неверный путь → `404` с телом `404 page not found` в `text/plain`, не JSON. Любая ошибка (сеть, таймаут, не 2xx, не JSON, нет или пустой `text`) → «Сервис фактов сейчас недоступен».
+2. Слова после `/fact` игнорируются, как у `/dog`: разбора аргументов нет.
+3. Адаптер возвращает `{ status: "ok", text }` или `{ status: "unavailable" }`, use case отдаёт его результат как есть; presenter пишет `🧠 <text>` или текст ошибки.
+4. Адрес — `FACT_API_URL`, по умолчанию `https://uselessfacts.jsph.pl/api/v2`; ключ не нужен.
 
 ## Стиль работы
 

@@ -9,6 +9,7 @@ System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в гор�
 System_Ext(jokeapi, "JokeAPI", "Случайные шутки")
 System_Ext(dogceo, "Dog CEO", "Случайные фото собак")
 System_Ext(nager, "Nager.Date", "Государственные праздники стран")
+System_Ext(uselessfacts, "Useless Facts", "Случайные факты")
 
 Container_Boundary(bot_server, "Webhook-сервер бота") {
     Component(bootstrap, "Запуск", "JavaScript Module", "Поднимает HTTP-сервер и регистрирует webhook")
@@ -23,6 +24,7 @@ Container_Boundary(bot_server, "Webhook-сервер бота") {
         Component(joke_presenter, "Get Joke Presenter", "JavaScript Module", "Текст ответа: joke (одна или две части), invalidRequest, categoryNotFound, jokeUnavailable")
         Component(dog_photo_presenter, "Get Dog Photo Presenter", "JavaScript Module", "Только тексты ошибок: unavailable, photoNotSent")
         Component(holidays_presenter, "Get Holidays Presenter", "JavaScript Module", "Текст ответа: holidays (ДД.ММ.ГГГГ - название), noHolidays, invalidRequest, countryNotFound, holidaysUnavailable")
+        Component(random_fact_presenter, "Get Random Fact Presenter", "JavaScript Module", "Текст ответа: fact (🧠 текст факта), factUnavailable")
         Component(unrecognized_message_presenter, "Unrecognized Message Presenter", "JavaScript Module", "Текст ответа: commandList")
     }
 
@@ -33,6 +35,7 @@ Container_Boundary(bot_server, "Webhook-сервер бота") {
         Component(joke_uc, "Get Joke Use Case", "JavaScript Module", "Проверяет категорию (одно слово из латинских букв, пусто → Any), получает шутку")
         Component(dog_photo_uc, "Get Dog Photo Use Case", "JavaScript Module", "Получает адрес случайного фото, возвращает его данными: { status: ok, photoUrl } или unavailable")
         Component(holidays_uc, "Get Holidays Use Case", "JavaScript Module", "Проверяет код страны (две латинские буквы), получает страну, затем праздники; возвращает не больше 5")
+        Component(random_fact_uc, "Get Random Fact Use Case", "JavaScript Module", "Получает случайный факт, возвращает его данными: { status: ok, text } или unavailable")
         Component(unrecognized_message_uc, "Unrecognized Message Use Case", "JavaScript Module", "Любое другое сообщение: предложить список команд")
     }
 
@@ -43,6 +46,7 @@ Container_Boundary(bot_server, "Webhook-сервер бота") {
         Component(joke_client, "Joke API Client", "JavaScript Module, fetch", "Получает шутку в безопасном режиме, таймаут 5 с; error code 106 → нет шуток, остальные ошибки → недоступен")
         Component(dog_ceo_client, "Dog CEO API Client", "JavaScript Module, fetch", "Получает адрес случайной картинки, таймаут 5 с; успех только при status success и адресе https://, остальное → недоступен")
         Component(nager_client, "Nager Date API Client", "JavaScript Module, fetch", "Получает страну и ближайшие праздники, таймаут 5 с; CountryInfo 404 → страны нет, остальные ошибки → недоступен")
+        Component(useless_facts_client, "Useless Facts API Client", "JavaScript Module, fetch", "Получает случайный факт на английском, таймаут 5 с; успех только при непустом text, остальное → недоступен")
     }
 }
 
@@ -53,6 +57,7 @@ note as scenarios
     03-component-get-joke — /joke
     03-component-get-dog-photo — /dog
     03-component-get-holidays — /holidays
+    03-component-get-random-fact — /fact
     03-component-simple-replies — /start и всё остальное
 
     В каждом сценарии Command Router вызывает use case,
@@ -74,6 +79,7 @@ Rel(joke_client, jokeapi, "Запрашивает шутку без ключа",
 Rel(dog_ceo_client, dogceo, "Запрашивает адрес случайного фото без ключа", "HTTPS, GET /breeds/image/random")
 Rel(nager_client, nager, "Проверяет страну и берёт её название без ключа", "HTTPS, GET /CountryInfo/{код}")
 Rel(nager_client, nager, "Запрашивает ближайшие праздники без ключа", "HTTPS, GET /NextPublicHolidays/{код}")
+Rel(useless_facts_client, uselessfacts, "Запрашивает случайный факт без ключа", "HTTPS, GET /facts/random?language=en")
 
 SHOW_LEGEND()
 @enduml

@@ -1,0 +1,29 @@
+@startuml UC_GetRandomFact
+title Сценарий — Случайный факт
+
+actor "Пользователь" as user
+participant "Бот" as bot
+
+note over user, bot
+    Формат: /fact, слова после команды игнорируются
+    Каждый запрос — новый случайный факт на английском
+end note
+
+user -> bot : /fact
+activate bot
+alt Факт получен
+    bot --> user : "🧠 Leonardo Da Vinci invented the scissors."
+    note right of bot
+        Текст факта как его отдаёт сервис,
+        без перевода
+    end note
+else Сервис фактов недоступен
+    bot --> user : "⚠️ Сервис фактов сейчас недоступен, попробуй позже."
+    note right of bot
+        Ошибка сети, ответ не 2xx,
+        не JSON или без текста факта
+    end note
+end
+deactivate bot
+
+@enduml

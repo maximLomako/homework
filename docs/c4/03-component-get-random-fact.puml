@@ -1,0 +1,43 @@
+@startuml 03-component-get-random-fact
+!include <C4/C4_Component>
+
+title Component Diagram — сценарий /fact (Get Random Fact)
+
+System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
+System_Ext(uselessfacts, "Useless Facts", "Случайные факты")
+
+Container_Boundary(bot_server, "Webhook-сервер бота") {
+    Boundary(presentation, "presentation", "Слой") {
+        Component(webhook_router, "Webhook Router", "Hono Router", "Проверяет секретный токен, извлекает данные из update")
+        Component(command_router, "Command Router", "JavaScript Module", "Выбирает сценарий по первому слову, передаёт результат presenter'у, отправляет готовый текст или фото")
+        Component(random_fact_presenter, "Get Random Fact Presenter", "JavaScript Module", "Текст ответа: fact (🧠 текст факта), factUnavailable")
+    }
+
+    Boundary(application, "application", "Слой") {
+        Component(random_fact_uc, "Get Random Fact Use Case", "JavaScript Module", "Получает случайный факт, возвращает его данными: { status: ok, text } или unavailable")
+    }
+
+    Boundary(adapter, "adapter", "Слой") {
+        Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения и фото, регистрирует webhook: sendMessage, sendPhoto, setWebhook")
+        Component(useless_facts_client, "Useless Facts API Client", "JavaScript Module, fetch", "Получает случайный факт на английском, таймаут 5 с; успех только при непустом text, остальное → недоступен")
+    }
+}
+
+note as words_ignored
+    Слова после /fact игнорируются,
+    как у /dog: разбор аргументов не нужен.
+    Неверный путь → 404 с телом text/plain,
+    не JSON.
+end note
+
+Rel(telegram, webhook_router, "Присылает /fact", "HTTPS, POST /telegram/webhook")
+Rel(webhook_router, command_router, "Передаёт сообщение")
+Rel(command_router, random_fact_uc, "Получает результат с фактом")
+Rel(random_fact_uc, useless_facts_client, "Получает случайный факт")
+Rel(command_router, random_fact_presenter, "Передаёт результат, получает текст")
+Rel(command_router, telegram_client, "Отправляет ответ")
+Rel(useless_facts_client, uselessfacts, "Запрашивает случайный факт без ключа", "HTTPS, GET /facts/random?language=en")
+Rel(telegram_client, telegram, "Вызывает Bot API", "HTTPS, sendMessage")
+
+SHOW_LEGEND()
+@enduml
