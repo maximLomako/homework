@@ -14,5 +14,8 @@ export const parseConvertArgs = (args) => {
 // "/joke programming" → { category: "programming" }; лишние слова склеиваем, use case отклонит
 export const parseJokeArgs = (args) => ({ category: args.join(" ") });
 
+// "/holidays kz" → { countryCode: "kz" }; лишние слова склеиваем, use case отклонит
+export const parseHolidaysArgs = (args) => ({ countryCode: args.join(" ") });
+
 // "/weather New York" → { city: "New York" }
 export const parseWeatherArgs = (args) => ({ city: args.join(" ") });

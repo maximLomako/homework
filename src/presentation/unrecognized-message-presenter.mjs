@@ -8,6 +8,7 @@ export const unrecognizedMessagePresenter = {
       "/weather <город> - погода сейчас, например /weather Минск",
       "/joke [категория] - шутка, например /joke programming",
       "/dog - случайное фото собаки",
+      "/holidays <код страны> - ближайшие праздники, например /holidays KZ",
     ].join("\n");
   },
 };
