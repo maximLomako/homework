@@ -11,6 +11,7 @@ System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в городах")
 System_Ext(jokeapi, "JokeAPI", "Случайные шутки")
 System_Ext(dogceo, "Dog CEO", "Случайные фото собак")
+System_Ext(nager, "Nager.Date", "Государственные праздники стран")
 
 Deployment_Node(dev_machine, "Компьютер разработчика", "macOS") {
     Deployment_Node(cloudflared, "cloudflared", "процесс, pnpm tunnel", "Клиент туннеля до порта 4000")
@@ -36,6 +37,7 @@ Rel(bot_server, frankfurter, "Запрашивает курсы всех вал�
 Rel(bot_server, weatherapi, "Запрашивает погоду с API-ключом", "HTTPS, GET /v1/current.json")
 Rel(bot_server, jokeapi, "Запрашивает случайную шутку без ключа", "HTTPS, GET /joke/<Категория>?safe-mode")
 Rel(bot_server, dogceo, "Запрашивает адрес случайного фото без ключа", "HTTPS, GET /breeds/image/random")
+Rel(bot_server, nager, "Запрашивает страну и ближайшие праздники без ключа", "HTTPS, GET /CountryInfo/{код}, GET /NextPublicHolidays/{код}")
 
 SHOW_LEGEND()
 @enduml

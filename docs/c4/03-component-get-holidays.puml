@@ -1,0 +1,46 @@
+@startuml 03-component-get-holidays
+!include <C4/C4_Component>
+
+title Component Diagram — сценарий /holidays (Get Holidays)
+
+System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
+System_Ext(nager, "Nager.Date", "Государственные праздники стран")
+
+Container_Boundary(bot_server, "Webhook-сервер бота") {
+    Boundary(presentation, "presentation", "Слой") {
+        Component(webhook_router, "Webhook Router", "Hono Router", "Проверяет секретный токен, извлекает данные из update")
+        Component(command_router, "Command Router", "JavaScript Module", "Выбирает сценарий по первому слову, передаёт результат presenter'у, отправляет готовый текст или фото")
+        Component(args_parser, "Command Args Parser", "JavaScript Module", "Разбирает слова после команды в данные для use case")
+        Component(holidays_presenter, "Get Holidays Presenter", "JavaScript Module", "Текст ответа: holidays (ДД.ММ.ГГГГ - название), noHolidays, invalidRequest, countryNotFound, holidaysUnavailable")
+    }
+
+    Boundary(application, "application", "Слой") {
+        Component(holidays_uc, "Get Holidays Use Case", "JavaScript Module", "Проверяет код страны (две латинские буквы), получает страну, затем праздники; возвращает не больше 5")
+    }
+
+    Boundary(adapter, "adapter", "Слой") {
+        Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения и фото, регистрирует webhook: sendMessage, sendPhoto, setWebhook")
+        Component(nager_client, "Nager Date API Client", "JavaScript Module, fetch", "Получает страну и ближайшие праздники, таймаут 5 с; CountryInfo 404 → страны нет, остальные ошибки → недоступен")
+    }
+}
+
+note as country_first
+    NextPublicHolidays на неизвестный код
+    отвечает 500 с пустым телом, CountryInfo — 404.
+    Поэтому сначала страна (имя и проверка),
+    потом праздники.
+end note
+
+Rel(telegram, webhook_router, "Присылает /holidays kz", "HTTPS, POST /telegram/webhook")
+Rel(webhook_router, command_router, "Передаёт сообщение")
+Rel(command_router, args_parser, "Разбирает аргументы")
+Rel(command_router, holidays_uc, "Передаёт код страны, получает результат")
+Rel(holidays_uc, nager_client, "Получает страну, затем праздники")
+Rel(command_router, holidays_presenter, "Передаёт результат, получает текст")
+Rel(command_router, telegram_client, "Отправляет ответ")
+Rel(nager_client, nager, "Проверяет страну и берёт её название без ключа", "HTTPS, GET /CountryInfo/{код}")
+Rel(nager_client, nager, "Запрашивает ближайшие праздники без ключа", "HTTPS, GET /NextPublicHolidays/{код}")
+Rel(telegram_client, telegram, "Вызывает Bot API", "HTTPS, sendMessage")
+
+SHOW_LEGEND()
+@enduml

@@ -7,9 +7,9 @@ participant "Бот" as bot
 user -> bot : /start
 activate bot
 alt Имя в профиле есть
-    bot --> user : "👋 Привет, Аня! Я умею конвертировать валюты, показывать погоду, шутить и присылать фото собак.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog"
+    bot --> user : "👋 Привет, Аня! Я умею конвертировать валюты, показывать погоду, шутить, присылать фото собак и показывать праздники.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog\n/holidays KZ"
 else Имени в профиле нет
-    bot --> user : "👋 Привет! Я умею конвертировать валюты, показывать погоду, шутить и присылать фото собак.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog"
+    bot --> user : "👋 Привет! Я умею конвертировать валюты, показывать погоду, шутить, присылать фото собак и показывать праздники.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog\n/holidays KZ"
 end
 deactivate bot
 

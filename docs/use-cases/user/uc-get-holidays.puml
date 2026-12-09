@@ -1,0 +1,41 @@
+@startuml UC_GetHolidays
+title Сценарий — Ближайшие праздники
+
+actor "Пользователь" as user
+participant "Бот" as bot
+
+note over user, bot
+    Формат: /holidays <код страны>
+    Код — ровно две латинские буквы (ISO 3166-1), регистр не важен
+    Лишние слова после кода — неверный формат
+end note
+
+user -> bot : /holidays kz
+activate bot
+alt Праздники найдены
+    bot --> user : "🎉 Ближайшие праздники: Kazakhstan\n\n16.12.2026 - Тәуелсіздік күні (Independence Day)\n01.01.2027 - Жаңа жыл (New Year's Day)\n…"
+    note right of bot
+        Не больше 5 праздников, по дате.
+        Название на языке страны и в скобках
+        на английском; если совпадают — одно:
+        25.12.2026 - Christmas Day
+    end note
+else Ближайших праздников нет
+    bot --> user : "🎉 Ближайших праздников для страны Kazakhstan не нашлось."
+else Код не указан, не две буквы или лишние слова
+    bot --> user : "🤔 Не понял запрос.\nФормат: /holidays <код страны>\nНапример: /holidays KZ"
+    note right of bot
+        /holidays, /holidays KAZ,
+        /holidays kz please
+    end note
+else Страны с таким кодом нет
+    bot --> user : "❌ Не знаю страну с кодом «ZZ».\nФормат: /holidays <код страны>\nНапример: /holidays KZ"
+    note right of bot
+        Код — в верхнем регистре
+    end note
+else Праздники сейчас недоступны
+    bot --> user : "⚠️ Сервис праздников сейчас недоступен, попробуй позже."
+end
+deactivate bot
+
+@enduml
