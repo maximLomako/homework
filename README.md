@@ -1,78 +1,114 @@
-# Telegram-бот: /weather, /convert, /holidays
+# Telegram-бот: /weather, /convert, /joke, /dog, /holidays, /fact
 
-Домашнее задание №1 курса AI Fullstack Engineer. Эхо-бот из уроков превращён в бота с полезными командами. Архитектура та же: `presentation → application → adapters`, Hono, webhook через Cloudflare Tunnel.
+Домашнее задание №2 курса AI Fullstack Engineer. Бот из домашки 1 переехал в слои `src/`, получил конфигурацию из переменных окружения, endpoint `/health`, деплой на Render и две новые команды `/joke` и `/dog`, а также ⭐ `/holidays` и `/fact`.
+
+- Бот в Telegram: `https://t.me/<username>` (заполнить после деплоя)
+- Бэкенд в продакшене: `https://<сервис>.onrender.com` (заполнить после создания Blueprint на Render)
+- Health endpoint: `https://<сервис>.onrender.com/health` (заполнить после деплоя), отвечает `200` и `{"status":"ok"}`
+- Репозиторий: https://github.com/maximLomako/homework/tree/week2
+
+Бесплатный Render засыпает после 15 минут без запросов, первый ответ после паузы может прийти с задержкой.
 
 ## Команды
 
-| Команда | Что делает | Источник данных |
-|---|---|---|
-| `/start` | приветствие и список команд | — |
-| `/weather <город>` | текущая погода: температура, небо, ветер, влажность | [WeatherAPI.com](https://www.weatherapi.com/) (нужен ключ) |
-| `/convert <сумма> <валюта>` | переводит сумму в доллары США по курсу ЕЦБ | [Frankfurter](https://frankfurter.dev/) (без ключа) |
-| `/holidays <код страны>` ⭐ | ближайшие государственные праздники страны | [Nager.Date](https://date.nager.at/) (без ключа) |
+| Команда | Что делает | Источник данных | Ключ |
+|---|---|---|---|
+| `/start` | приветствие и примеры команд | - | нет |
+| `/weather <город>` | текущая погода | [WeatherAPI.com](https://www.weatherapi.com/) | да (`WEATHER_API_KEY`) |
+| `/convert <сумма> <из> <в>` | конвертация валют по курсу ЕЦБ | [Frankfurter](https://frankfurter.dev/) | нет |
+| `/joke [категория]` | случайная шутка (single и twopart), по умолчанию категория `Any`, включён `safe-mode` | [JokeAPI](https://v2.jokeapi.dev/) | нет |
+| `/dog` | случайное фото собаки (именно фото, не ссылка) | [Dog CEO](https://dog.ceo/dog-api/) | нет |
+| `/holidays <код страны>` ⭐ | ближайшие государственные праздники | [Nager.Date](https://date.nager.at/) | нет |
+| `/fact` ⭐ | случайный факт на английском | [Useless Facts](https://uselessfacts.jsph.pl/) | нет |
 
-### ⭐ Дополнительная команда `/holidays`
+Любой другой текст: бот присылает список команд. Команды понимаются в любом регистре и в виде `/joke@имя_бота`.
 
-`/holidays KZ` показывает пять ближайших государственных праздников страны по её двухбуквенному коду ISO 3166-1. Это помогает заранее понять, когда в стране выходные: планировать встречи с коллегами или поездку и не попасть в день, когда всё закрыто.
+## ⭐ Свои доработки
 
-## Скриншот
+**`/holidays <код страны>`** (из домашки 1, [Nager.Date](https://date.nager.at/)) показывает до пяти ближайших государственных праздников страны по коду ISO 3166-1, например `/holidays KZ`. Помогает заранее понять, когда в стране выходные: не назначить встречу или поездку на нерабочий день. Проверка: `/holidays KZ` (список), `/holidays KAZ` (подсказка формата), `/holidays ZZ` (неизвестная страна). Спецификация: [docs/specs/05-holidays.md](docs/specs/05-holidays.md).
 
-Диалог с ботом: `/start`, `/weather`, `/convert` (с ошибкой формата и с правильным вводом) и `/holidays` ⭐.
+**`/fact`** ([Useless Facts](https://uselessfacts.jsph.pl/), поле `text`) присылает случайный факт на английском: короткая команда без аргументов, чтобы бот иногда просто развлекал. Проверка: `/fact` дважды подряд (обычно два разных факта), `/fact please` (лишнее слово игнорируется). Спецификация: [docs/specs/07-fact.md](docs/specs/07-fact.md).
 
-<img src="docs/screenshot.png" alt="Диалог с ботом: /start, /weather, /convert, /holidays" width="530">
+Обе команды сделаны по той же цепочке: спецификация, use case диаграмма, C4, адаптер, use case, presenter, маршрут в роутере.
+
+## Архитектура
+
+Слои `src/presentation` → `src/application` → `src/adapter`; `src/index.mjs` только собирает запуск. У каждой команды свой use case и свой presenter (`<сценарий>-presenter.mjs`), use case возвращает данные `{ status, ... }`, presenter превращает их в текст. Парсинг команды остаётся в presentation. Маршрут в `telegram-command-router.mjs` возвращает ответ в виде `{ text }` или, для фото, `{ photoUrl, failureText }`; отправляет его роутер через `telegram-api-client`. Конфигурация: `src/config.mjs` из переменных окружения. Правила слоёв и именования: [AGENTS.md](AGENTS.md). Диаграммы: [docs/c4/](docs/c4/) (контекст, контейнеры, компоненты по сценариям, deployment локальный и production), сценарии пользователя: [docs/use-cases/user/](docs/use-cases/user/), спецификации: [docs/specs/](docs/specs/).
 
 ## Обработка ошибок
 
-Бот не падает и не молчит. На любой ввод пользователь получает понятный ответ:
+Бот не падает и не молчит:
 
-- **`/weather`** без города, слишком длинное название, город не найден (WeatherAPI отвечает `400`, код `1006`);
-- **`/convert`** без аргументов или с лишними, сумма не число (`abc`, `-5`, `1e5`), ноль, слишком большая сумма, неверный код валюты (`EURO`), валюта не поддерживается (`RUB`: Frankfurter отвечает `404`), конвертация `USD → USD` (решается без запроса к API). Дробную часть можно писать через запятую: `100,5`, регистр валюты не важен: `eur`;
-- **`/holidays`** без кода или с неверным кодом (`KAZ`), неизвестная страна (`ZZ`);
-- обычный текст, стикер, фото или неизвестная команда: подсказка отправить `/start`;
-- **сбой внешнего API** (не 2xx, нет сети, таймаут 10 с): «сервис сейчас недоступен». Статус проверяется через `response.ok`;
-- **непредвиденное исключение** в сценарии: роутер команд ловит его и отвечает «Что-то пошло не так». Telegram всегда получает `200`, чтобы не присылать тот же update повторно.
+- неверный ввод (`/joke programming please`, `/holidays KAZ`, `/holidays` без кода) и неизвестные значения (`/joke foo`, `/holidays ZZ`): понятное сообщение и подсказка формата;
+- сбой внешнего API (не 2xx, нет сети, пустой или неожиданный ответ, таймаут 5 секунд): у каждой команды свой ответ вида «Сервис шуток сейчас недоступен, попробуй позже»; статус проверяется через `response.ok`;
+- Telegram не принял фото: «Не получилось отправить фото, попробуй ещё раз»;
+- непредвиденное исключение: роутер отвечает «Что-то пошло не так», Telegram всегда получает `200`.
 
-Команды понимаются и в виде `/weather@имя_бота`, и в любом регистре.
-
-## Структура
+## Запуск локально
 
 ```
-index.mjs                       запуск сервера и регистрация webhook
-presentation/
-  http-app.mjs                  Hono-приложение, монтирует /telegram
-  telegram-webhook-router.mjs   POST /telegram/webhook: секрет, разбор update
-  telegram-command-router.mjs   команда + аргументы → use case, перехват ошибок
-application/
-  start-use-case.mjs
-  get-weather-use-case.mjs
-  convert-to-usd-use-case.mjs
-  get-holidays-use-case.mjs
-  unknown-input-use-case.mjs
-  unexpected-error-use-case.mjs
-adapters/
-  telegram-api-client.mjs       sendMessage, setWebHook
-  weather-api-client.mjs        WeatherAPI.com → { ok, weather } | { ok: false, reason }
-  frankfurter-api-client.mjs    Frankfurter → { ok, rate, date } | { ok: false, reason }
-  nager-date-api-client.mjs     Nager.Date → страна и праздники
-  json-http-client.mjs          GET с таймаутом, не бросает исключений
-docs/c4/                        C4-диаграммы: context, container, component, deployment (.puml и картинки .png)
+cp .env.example .env     # подставь TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET, WEATHER_API_KEY
+pnpm install
+pnpm tunnel              # в отдельном терминале: Cloudflare Tunnel, выдаст https://<слова>.trycloudflare.com
+# впиши этот адрес в PUBLIC_URL в .env
+pnpm start               # читает .env, затем .env.local
 ```
 
-Адаптеры только ходят во внешние API и приводят ответ к простому объекту. Текст для пользователя формируют use case'ы.
+Без любой из переменных бот падает на старте и называет недостающую. `.env` и `.env.local` в git не попадают, шаблон: [.env.example](.env.example). `.env.local` перекрывает `.env`: в нём можно проверить сбой сервиса, подставив неверный адрес и перезапустив бота: `JOKE_API_URL=https://v2.jokeapi.invalid`, `DOG_API_URL=https://dog.ceo/apix`, `HOLIDAYS_API_URL=https://date.nager.at/apix`, `FACT_API_URL=https://uselessfacts.jsph.pl/apix`. Ожидание: бот отвечает «Сервис ... недоступен», а остальные команды работают.
 
-## Запуск
+## Деплой на Render
 
-1. Установить зависимости:
-   ```bash
-   npm install
-   ```
-2. Создать `token.mjs` по образцу `token.example.mjs`: токен бота от BotFather, секрет webhook и ключ WeatherAPI. Файл в `.gitignore`.
-3. В одном терминале поднять туннель и скопировать адрес `https://xxx.trycloudflare.com`:
-   ```bash
-   npm run tunnel
-   ```
-4. В другом терминале запустить бота с этим адресом:
-   ```bash
-   PUBLIC_URL=https://xxx.trycloudflare.com npm start
-   ```
-   В логе должно появиться `setWebhook: { ok: true, ... }`.
+1. На Render: New → Blueprint, репозиторий `maximLomako/homework`, ветка `week2`. Сервис описан в [render.yaml](render.yaml) (план `free`, `pnpm install --frozen-lockfile`, `pnpm start`).
+2. Секреты `TELEGRAM_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEATHER_API_KEY` и `PUBLIC_URL` (адрес сервиса) вводятся в Render при создании Blueprint (`sync: false`), в репозитории их нет. После правки секретов нужен новый деплой.
+3. `healthCheckPath: /health`: Render считает сервис живым, когда путь отвечает 2xx.
+4. Изменения только в `docs/**` и `*.md` деплой не запускают (`buildFilter`).
+
+## Ручная проверка
+
+Статусы: ✅ проверено прогоном без Telegram, ⏳ проверяется после деплоя. «smoke»: заглушки Telegram и внешнего API; «smoke LIVE»: настоящий API, Telegram заглушён (только чтение).
+
+| Сообщение | Ожидаемый ответ | Где проверено | Статус |
+|---|---|---|---|
+| `GET /health` | `200`, `{"status":"ok"}`, без секретов | smoke; прод | ✅ smoke, ⏳ прод |
+| `/start` | приветствие с примерами всех семи команд | smoke | ✅ |
+| `привет` | «Рад буду помочь, выбери команду:» и список всех команд | smoke | ✅ |
+| `/weather Минск` | текущая погода (работает как в домашке 1) | прод | ⏳ |
+| `/convert 10 usd eur` | результат конвертации (работает как в домашке 1) | прод | ⏳ |
+| `/joke` | случайная шутка | smoke LIVE | ✅ |
+| `/joke programming` | шутка из категории Programming | smoke, smoke LIVE | ✅ |
+| `/Joke@<имя_бота> PROGRAMMING` | шутка из категории Programming | smoke | ✅ |
+| шутка из двух частей | завязка, пустая строка, развязка | smoke | ✅ |
+| шутка из одной части | текст шутки | smoke | ✅ |
+| `/joke foo` | «Не нашёл шуток в категории «foo»» и подсказка формата | smoke LIVE | ✅ |
+| `/joke programming please` | «Не понял запрос» и подсказка формата | smoke | ✅ |
+| `/joke` при недоступном JokeAPI | «Сервис шуток сейчас недоступен, попробуй позже»; другие команды отвечают | smoke (отказ имитирован); неверный `JOKE_API_URL` в `.env.local` | ⏳ |
+| `/joke`, `/weather Минск`, `/convert 10 usd eur` после доработки | работают как до неё | smoke (`/joke`); прод (остальные) | ⏳ |
+| `/dog` | в чат приходит фото собаки, не ссылка | smoke LIVE (адрес фото получен, `sendPhoto` вызван); прод (фото видно в чате) | ⏳ |
+| `/dog` два раза подряд | два запроса, два ответа, обычно разные фото | прод | ⏳ |
+| `/Dog@<имя_бота>` в группе | фото собаки | smoke | ✅ |
+| `/dog пожалуйста` | фото собаки, лишнее слово игнорируется | smoke | ✅ |
+| `/dog` при недоступном Dog CEO | «Сервис с фото собак сейчас недоступен, попробуй позже»; другие команды отвечают | smoke (отказ имитирован); неверный `DOG_API_URL` в `.env.local` | ⏳ |
+| `/dog`, Telegram отклонил фото | «Не получилось отправить фото, попробуй ещё раз» | smoke | ✅ |
+| `/holidays kz` | «🎉 Ближайшие праздники: Kazakhstan» и не больше 5 строк `дд.мм.гггг - Название (English)` | smoke, smoke LIVE | ✅ |
+| `/Holidays@<имя_бота> KZ` | то же, что для `/holidays kz` | smoke | ✅ |
+| `/holidays de`, название совпадает с английским | в строке одно название, например `25.12.2026 - Christmas Day` | smoke | ✅ |
+| `/holidays` | «Не понял запрос» и подсказка формата | smoke | ✅ |
+| `/holidays KAZ` | «Не понял запрос» и подсказка формата | smoke | ✅ |
+| `/holidays kz please` | «Не понял запрос» и подсказка формата | smoke | ✅ |
+| `/holidays ZZ` | «Не знаю страну с кодом «ZZ»» и подсказка формата | smoke, smoke LIVE | ✅ |
+| `/holidays kz` при недоступном Nager.Date | «Сервис праздников сейчас недоступен, попробуй позже»; другие команды отвечают | smoke (отказ имитирован); неверный `HOLIDAYS_API_URL` в `.env.local` | ⏳ |
+| `/joke`, `/dog` после добавления `/holidays` | работают как до неё | smoke | ✅ |
+| `/fact` | «🧠» и текст факта на английском | smoke, smoke LIVE | ✅ |
+| `/fact` два раза подряд | два запроса, два ответа, обычно разные факты | прод | ⏳ |
+| `/Fact@<имя_бота>` в группе | то же, что для `/fact` | smoke | ✅ |
+| `/fact please` | факт, лишнее слово игнорируется | smoke | ✅ |
+| `/fact` при недоступном Useless Facts | «Сервис фактов сейчас недоступен, попробуй позже»; другие команды отвечают | smoke (отказ имитирован); неверный `FACT_API_URL` в `.env.local` | ⏳ |
+| `/joke`, `/dog`, `/holidays` после добавления `/fact` | работают как до неё | smoke | ✅ |
+
+Строки со статусом ⏳ проверяются после деплоя на Render (и, для отказов сервисов, локально с неверным адресом в `.env.local`). AC-7 спецификации 04-dog («пяти команд») после добавления `/holidays` и `/fact` означает семь команд (решение 16): `/start` отвечает примерами всех семи.
+
+## Скриншот
+
+TODO: после проверки в продакшене добавить диалог `/joke`, `/joke programming`, `/dog` (и `/holidays KZ`, `/fact`) как `docs/screenshot.png` и раскомментировать строку ниже.
+
+<!-- <img src="docs/screenshot.png" alt="Диалог с ботом: /joke, /joke programming, /dog, /holidays KZ, /fact" width="530"> -->
