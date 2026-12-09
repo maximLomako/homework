@@ -7,7 +7,7 @@ import { getJokeUseCase } from "../application/get-joke-use-case.mjs";
 import { getWeatherUseCase } from "../application/get-weather-use-case.mjs";
 import { startGreetingUseCase } from "../application/start-greeting-use-case.mjs";
 import { unrecognizedMessageUseCase } from "../application/unrecognized-message-use-case.mjs";
-import { parseConvertArgs, parseHolidaysArgs, parseJokeArgs, parseWeatherArgs } from "./command-args-parser.mjs";
+import { commandArgsParser } from "./command-args-parser.mjs";
 import { convertCurrencyPresenter } from "./convert-currency-presenter.mjs";
 import { getDogPhotoPresenter } from "./get-dog-photo-presenter.mjs";
 import { getHolidaysPresenter } from "./get-holidays-presenter.mjs";
@@ -23,13 +23,13 @@ const routes = new Map([
   ["/start", async ({ firstName }) =>
     ({ text: startGreetingPresenter.greeting(await startGreetingUseCase.execute({ firstName })) })],
   ["/convert", async ({ args }) =>
-    ({ text: convertCurrencyPresenter.present(await convertCurrencyUseCase.execute(parseConvertArgs(args))) })],
+    ({ text: convertCurrencyPresenter.present(await convertCurrencyUseCase.execute(commandArgsParser.convert(args))) })],
   ["/weather", async ({ args }) =>
-    ({ text: getWeatherPresenter.present(await getWeatherUseCase.execute(parseWeatherArgs(args))) })],
+    ({ text: getWeatherPresenter.present(await getWeatherUseCase.execute(commandArgsParser.weather(args))) })],
   ["/joke", async ({ args }) =>
-    ({ text: getJokePresenter.present(await getJokeUseCase.execute(parseJokeArgs(args))) })],
+    ({ text: getJokePresenter.present(await getJokeUseCase.execute(commandArgsParser.joke(args))) })],
   ["/holidays", async ({ args }) =>
-    ({ text: getHolidaysPresenter.present(await getHolidaysUseCase.execute(parseHolidaysArgs(args))) })],
+    ({ text: getHolidaysPresenter.present(await getHolidaysUseCase.execute(commandArgsParser.holidays(args))) })],
   ["/fact", async () =>
     ({ text: getRandomFactPresenter.present(await getRandomFactUseCase.execute()) })],
   ["/dog", async () => {

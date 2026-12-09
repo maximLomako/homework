@@ -47,6 +47,8 @@
 
 ## Запуск локально
 
+Нужны Node.js 24, pnpm и cloudflared (для `pnpm tunnel`).
+
 ```
 cp .env.example .env     # подставь TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET, WEATHER_API_KEY
 pnpm install

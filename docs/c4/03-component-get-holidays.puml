@@ -20,13 +20,13 @@ Container_Boundary(bot_server, "Webhook-сервер бота") {
 
     Boundary(adapter, "adapter", "Слой") {
         Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения и фото, регистрирует webhook: sendMessage, sendPhoto, setWebhook")
-        Component(nager_client, "Nager Date API Client", "JavaScript Module, fetch", "Получает страну и ближайшие праздники, таймаут 5 с; CountryInfo 404 → страны нет, остальные ошибки → недоступен")
+        Component(nager_client, "Nager Date API Client", "JavaScript Module, fetch", "Получает страну и ближайшие праздники, таймаут 5 с; CountryInfo 404 с JSON → страны нет, 204 праздников → пустой список, остальные ошибки → недоступен")
     }
 }
 
 note as country_first
     NextPublicHolidays на неизвестный код
-    отвечает 500 с пустым телом, CountryInfo — 404.
+    отвечает 500 с пустым телом, CountryInfo — 404 (JSON).
     Поэтому сначала страна (имя и проверка),
     потом праздники.
 end note

@@ -18,8 +18,8 @@ export const nagerDateApiClient = {
     const { response, failure } = await request(`/CountryInfo/${encodeURIComponent(code)}`);
     if (failure) return { status: "unavailable" };
 
-    // Неизвестный код сервис отвечает кодом 404 без тела, поэтому статус проверяем до разбора JSON
-    if (response.status === 404) return { status: "not-found" };
+    // Неизвестный код сервис отвечает 404 с JSON-телом (problem details). 404 без JSON (например, HTML при неверном адресе в настройках) — это сбой, а не неизвестная страна
+    if (response.status === 404 && response.headers.get("content-type")?.includes("json")) return { status: "not-found" };
     if (!response.ok) {
       console.error("Ошибка сервиса праздников, HTTP-статус:", response.status);
       return { status: "unavailable" };
@@ -42,6 +42,8 @@ export const nagerDateApiClient = {
     const { response, failure } = await request(`/NextPublicHolidays/${encodeURIComponent(code)}`);
     if (failure) return { status: "unavailable" };
 
+    // Для реальных стран без данных (например, IN, TH) сервис отвечает 204 с пустым телом: это пустой список, а не сбой
+    if (response.status === 204) return { status: "ok", holidays: [] };
     if (!response.ok) {
       console.error("Ошибка сервиса праздников, HTTP-статус:", response.status);
       return { status: "unavailable" };
