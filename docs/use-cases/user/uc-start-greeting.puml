@@ -1,0 +1,16 @@
+@startuml UC_StartGreeting
+title Сценарий — Приветствие
+
+actor "Пользователь" as user
+participant "Бот" as bot
+
+user -> bot : /start
+activate bot
+alt Имя в профиле есть
+    bot --> user : "👋 Привет, Аня! Я умею конвертировать валюты и показывать погоду.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск"
+else Имени в профиле нет
+    bot --> user : "👋 Привет! Я умею конвертировать валюты и показывать погоду.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск"
+end
+deactivate bot
+
+@enduml

@@ -1,0 +1,30 @@
+@startuml C4_Container
+!include <C4/C4_Container>
+
+title Container Diagram — Telegram-бот: валюты и погода (production)
+
+Person(user, "Пользователь", "Пишет боту в личные сообщения или в группе")
+
+System_Boundary(bot, "Telegram-бот") {
+    Container(bot_server, "Webhook-сервер бота", "Node.js 24, Hono", "Принимает обновления, определяет команду, готовит и отправляет ответ. Работает на Render: https://ask-me-bot-4e0b.onrender.com")
+}
+
+note right of bot_server
+    Схема для продакшена.
+    Локально Telegram доставляет обновления
+    через туннель Cloudflare: 04-deployment-local.
+    Где и как запущен сервер: 04-deployment-production.
+end note
+
+System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют")
+System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в городах")
+
+Rel(user, telegram, "Пишет команды и читает ответы")
+Rel(telegram, bot_server, "Присылает обновления с секретным токеном", "HTTPS, POST /telegram/webhook")
+Rel(bot_server, telegram, "Регистрирует webhook, отправляет ответы", "HTTPS, setWebhook, sendMessage")
+Rel(bot_server, frankfurter, "Запрашивает курсы всех валют одним запросом", "HTTPS, GET /v2/rates?base=&quotes=")
+Rel(bot_server, weatherapi, "Запрашивает погоду с API-ключом", "HTTPS, GET /v1/current.json")
+
+SHOW_LEGEND()
+@enduml

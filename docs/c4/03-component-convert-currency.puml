@@ -1,0 +1,38 @@
+@startuml 03-component-convert-currency
+!include <C4/C4_Component>
+
+title Component Diagram — сценарий /convert (Convert Currency)
+
+System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют")
+
+Container_Boundary(bot_server, "Webhook-сервер бота") {
+    Boundary(presentation, "presentation", "Слой") {
+        Component(webhook_router, "Webhook Router", "Hono Router", "Проверяет секретный токен, извлекает данные из update")
+        Component(command_router, "Command Router", "JavaScript Module", "Выбирает сценарий по первому слову, передаёт результат presenter'у, отправляет готовый текст")
+        Component(args_parser, "Command Args Parser", "JavaScript Module", "Разбирает слова после команды в данные для use case")
+        Component(convert_presenter, "Convert Currency Presenter", "JavaScript Module", "Текст ответа: conversion (одна или несколько валют), invalidRequest, tooManyCurrencies, unknownCurrency, ratesUnavailable")
+    }
+
+    Boundary(application, "application", "Слой") {
+        Component(convert_uc, "Convert Currency Use Case", "JavaScript Module", "Проверяет сумму и до 5 целевых валют, получает курсы, считает результат по каждой")
+    }
+
+    Boundary(adapter, "adapter", "Слой") {
+        Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения, регистрирует webhook")
+        Component(frankfurter_client, "Frankfurter API Client", "JavaScript Module, fetch", "Получает курсы из одной валюты в несколько")
+    }
+}
+
+Rel(telegram, webhook_router, "Присылает /convert 100 USD EUR RUB", "HTTPS, POST /telegram/webhook")
+Rel(webhook_router, command_router, "Передаёт сообщение")
+Rel(command_router, args_parser, "Разбирает аргументы")
+Rel(command_router, convert_uc, "Передаёт сумму, исходную и целевые валюты, получает результат")
+Rel(convert_uc, frankfurter_client, "Получает курсы")
+Rel(command_router, convert_presenter, "Передаёт результат, получает текст")
+Rel(command_router, telegram_client, "Отправляет ответ")
+Rel(frankfurter_client, frankfurter, "Запрашивает курсы всех валют одним запросом", "HTTPS, GET /v2/rates?base=&quotes=")
+Rel(telegram_client, telegram, "Вызывает Bot API", "HTTPS, sendMessage")
+
+SHOW_LEGEND()
+@enduml

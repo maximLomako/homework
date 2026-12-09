@@ -1,0 +1,42 @@
+@startuml 03-component-simple-replies
+!include <C4/C4_Component>
+
+title Component Diagram — сценарии /start и нераспознанное сообщение
+
+System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
+
+Container_Boundary(bot_server, "Webhook-сервер бота") {
+    Boundary(presentation, "presentation", "Слой") {
+        Component(webhook_router, "Webhook Router", "Hono Router", "Проверяет секретный токен, извлекает данные из update")
+        Component(command_router, "Command Router", "JavaScript Module", "Выбирает сценарий по первому слову, передаёт результат presenter'у, отправляет готовый текст")
+        Component(start_greeting_presenter, "Start Greeting Presenter", "JavaScript Module", "Текст ответа: greeting")
+        Component(unrecognized_message_presenter, "Unrecognized Message Presenter", "JavaScript Module", "Текст ответа: commandList")
+    }
+
+    Boundary(application, "application", "Слой") {
+        Component(start_greeting_uc, "Start Greeting Use Case", "JavaScript Module", "Приветствие по /start: возвращает имя пользователя")
+        Component(unrecognized_message_uc, "Unrecognized Message Use Case", "JavaScript Module", "Любое другое сообщение: предложить список команд")
+    }
+
+    Boundary(adapter, "adapter", "Слой") {
+        Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения, регистрирует webhook")
+    }
+}
+
+note bottom of unrecognized_message_uc
+    Сценарии без внешних сервисов:
+    ответ зависит только от команды
+    и имени пользователя
+end note
+
+Rel(telegram, webhook_router, "Присылает сообщение", "HTTPS, POST /telegram/webhook")
+Rel(webhook_router, command_router, "Передаёт сообщение")
+Rel(command_router, start_greeting_uc, "/start, передаёт имя")
+Rel(command_router, start_greeting_presenter, "Получает приветствие")
+Rel(command_router, unrecognized_message_uc, "всё остальное")
+Rel(command_router, unrecognized_message_presenter, "Получает список команд")
+Rel(command_router, telegram_client, "Отправляет ответ")
+Rel(telegram_client, telegram, "Вызывает Bot API", "HTTPS, sendMessage")
+
+SHOW_LEGEND()
+@enduml

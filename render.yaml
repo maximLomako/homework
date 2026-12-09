@@ -1,0 +1,38 @@
+# Render Blueprint: инфраструктура как код для бота
+# Справка: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    # Имя сервиса на Render; если сервис с таким именем уже есть, Blueprint применится к нему, а не создаст новый
+    name: ask-me-bot-week2
+    runtime: node
+    plan: free
+    # pnpm на Render уже установлен; на версию из packageManager в package.json он переключается сам.
+    # corepack enable не нужен: он пытается заменить /usr/bin/pnpm, а там файловая система только для чтения (EROFS)
+    buildCommand: pnpm install --frozen-lockfile
+    startCommand: pnpm start
+    # Render считает сервис живым, когда этот путь отвечает 2xx
+    healthCheckPath: /health
+    # Автодеплой только при изменениях бота; документация и диаграммы деплой не запускают.
+    buildFilter:
+      paths:
+        - "**"
+      ignoredPaths:
+        - docs/**
+        - "*.md"
+    # Секреты в git не кладём: sync: false — Render спросит значения при создании Blueprint.
+    # При следующих синхронизациях такие переменные не трогаются, их меняют во вкладке Environment.
+    # PORT не задаём: Render передаёт его сам.
+    envVars:
+      # Та же мажорная версия Node, что локально, чтобы обновление по умолчанию на Render ничего не сломало
+      - key: NODE_VERSION
+        value: 24
+      - key: TELEGRAM_TOKEN
+        sync: false
+      # generateValue не подходит: Render генерирует base64 с + / =, а Telegram принимает только A-Z a-z 0-9 _ -
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+      # Адрес сервиса, например https://ask-me-bot-iy3o.onrender.com
+      - key: PUBLIC_URL
+        sync: false

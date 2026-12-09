@@ -1,0 +1,37 @@
+@startuml C4_Deployment_Local
+!include <C4/C4_Deployment>
+
+title Deployment Diagram — Telegram-бот (локальная разработка)
+
+Person(user, "Пользователь", "Пишет боту в личные сообщения или в группе")
+
+System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
+System_Ext(cloudflare, "Cloudflare Quick Tunnel", "Временный публичный HTTPS-адрес *.trycloudflare.com")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют")
+System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в городах")
+
+Deployment_Node(dev_machine, "Компьютер разработчика", "macOS") {
+    Deployment_Node(cloudflared, "cloudflared", "процесс, pnpm tunnel", "Клиент туннеля до порта 4000")
+    Deployment_Node(node_runtime, "Node.js 24", "процесс, pnpm start, порт 4000") {
+        Container(bot_server, "Webhook-сервер бота", "Node.js, Hono", "Принимает обновления, определяет команду, готовит и отправляет ответ")
+    }
+}
+
+note right of dev_machine
+    Запуск: pnpm install, затем в двух терминалах
+    pnpm tunnel и pnpm start (с адресом туннеля).
+    При старте бот регистрирует webhook на туннель:
+    продакшен на Render перестаёт получать обновления,
+    пока его не перезапустят.
+end note
+
+Rel(user, telegram, "Пишет команды и читает ответы")
+Rel(telegram, cloudflare, "Присылает обновления", "HTTPS, POST /telegram/webhook")
+Rel(cloudflare, cloudflared, "Передаёт запросы", "туннель Cloudflare")
+Rel(cloudflared, bot_server, "Передаёт запросы", "HTTP, порт 4000")
+Rel(bot_server, telegram, "Регистрирует webhook, отправляет ответы", "HTTPS, setWebhook, sendMessage")
+Rel(bot_server, frankfurter, "Запрашивает курсы всех валют одним запросом", "HTTPS, GET /v2/rates?base=&quotes=")
+Rel(bot_server, weatherapi, "Запрашивает погоду с API-ключом", "HTTPS, GET /v1/current.json")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,38 @@
+@startuml 03-component-get-weather
+!include <C4/C4_Component>
+
+title Component Diagram — сценарий /weather (Get Weather)
+
+System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
+System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в городах")
+
+Container_Boundary(bot_server, "Webhook-сервер бота") {
+    Boundary(presentation, "presentation", "Слой") {
+        Component(webhook_router, "Webhook Router", "Hono Router", "Проверяет секретный токен, извлекает данные из update")
+        Component(command_router, "Command Router", "JavaScript Module", "Выбирает сценарий по первому слову, передаёт результат presenter'у, отправляет готовый текст")
+        Component(args_parser, "Command Args Parser", "JavaScript Module", "Разбирает слова после команды в данные для use case")
+        Component(weather_presenter, "Get Weather Presenter", "JavaScript Module", "Текст ответа: weather, cityMissing, cityNotFound, weatherUnavailable")
+    }
+
+    Boundary(application, "application", "Слой") {
+        Component(weather_uc, "Get Weather Use Case", "JavaScript Module", "Проверяет город, получает погоду")
+    }
+
+    Boundary(adapter, "adapter", "Слой") {
+        Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения, регистрирует webhook")
+        Component(weather_client, "Weather API Client", "JavaScript Module, fetch", "Получает текущую погоду")
+    }
+}
+
+Rel(telegram, webhook_router, "Присылает /weather Минск", "HTTPS, POST /telegram/webhook")
+Rel(webhook_router, command_router, "Передаёт сообщение")
+Rel(command_router, args_parser, "Разбирает аргументы")
+Rel(command_router, weather_uc, "Передаёт город, получает результат")
+Rel(weather_uc, weather_client, "Получает погоду")
+Rel(command_router, weather_presenter, "Передаёт результат, получает текст")
+Rel(command_router, telegram_client, "Отправляет ответ")
+Rel(weather_client, weatherapi, "Запрашивает погоду с API-ключом", "HTTPS, GET /v1/current.json")
+Rel(telegram_client, telegram, "Вызывает Bot API", "HTTPS, sendMessage")
+
+SHOW_LEGEND()
+@enduml

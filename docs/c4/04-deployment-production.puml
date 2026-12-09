@@ -1,0 +1,39 @@
+@startuml C4_Deployment_Production
+!include <C4/C4_Deployment>
+
+title Deployment Diagram — Telegram-бот (production, Render)
+
+Person(user, "Пользователь", "Пишет боту в личные сообщения или в группе")
+Person(developer, "Разработчик", "Пушит код в main")
+
+System_Ext(github, "GitHub", "Репозиторий telegram-bots, ветка main")
+System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют")
+System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в городах")
+
+Deployment_Node(render, "Render", "render.com, Blueprint 02-bot/render.yaml") {
+    Deployment_Node(web_service, "Web Service ask-me-bot", "plan free, rootDir 02-bot, https://ask-me-bot-4e0b.onrender.com") {
+        Deployment_Node(node_runtime, "Node.js 24", "процесс, pnpm start, порт от Render") {
+            Container(bot_server, "Webhook-сервер бота", "Node.js, Hono", "Принимает обновления, определяет команду, готовит и отправляет ответ")
+        }
+    }
+}
+
+note right of web_service
+    Сборка: pnpm install --frozen-lockfile.
+    Бесплатный план засыпает без запросов
+    около 15 минут: первый ответ после этого
+    приходит с задержкой.
+end note
+
+Rel(developer, github, "Пушит изменения", "git push")
+Rel(github, web_service, "Запускает автодеплой при изменениях в 02-bot")
+
+Rel(user, telegram, "Пишет команды и читает ответы")
+Rel(telegram, bot_server, "Присылает обновления", "HTTPS, POST /telegram/webhook; TLS завершает Render")
+Rel(bot_server, telegram, "Регистрирует webhook, отправляет ответы", "HTTPS, setWebhook, sendMessage")
+Rel(bot_server, frankfurter, "Запрашивает курсы всех валют одним запросом", "HTTPS, GET /v2/rates?base=&quotes=")
+Rel(bot_server, weatherapi, "Запрашивает погоду с API-ключом", "HTTPS, GET /v1/current.json")
+
+SHOW_LEGEND()
+@enduml

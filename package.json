@@ -1,9 +1,10 @@
 {
-  "name": "telegram-bot-homework",
+  "name": "05-hono",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.23.0",
   "scripts": {
-    "start": "node index.mjs",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local src/index.mjs",
     "tunnel": "cloudflared tunnel --url http://localhost:4000"
   },
   "dependencies": {
