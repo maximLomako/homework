@@ -3,8 +3,8 @@
 ## Три слоя
 
 - `application/` — правила и сценарии бота. Use case получает готовые данные (`execute(input)`), проверяет бизнес-правила, обращается к внешним сервисам через `adapter` и возвращает результат данными (`{ status, ... }`). Тексты для пользователя не формирует, про Telegram не знает и не знает, как пришло обновление (опрос или webhook).
-- `adapter/` — взаимодействие с внешними API (Telegram, сервисы курсов, погоды и шуток — JokeAPI): HTTP-запросы и преобразование данных на границе с API.
-- `presentation/` — приём обновлений (опрос или HTTP-роуты), проверка запроса, разбор команды в данные для use case и вызов `application`. Presenter (`<сценарий>-presenter.mjs`, по одному на use case) превращает результат use case в текст ответа. Готовый текст отправляет роутер команд через `adapter`.
+- `adapter/` — взаимодействие с внешними API (Telegram, сервисы курсов, погоды, шуток — JokeAPI и фото собак — Dog CEO): HTTP-запросы и преобразование данных на границе с API.
+- `presentation/` — приём обновлений (опрос или HTTP-роуты), проверка запроса, разбор команды в данные для use case и вызов `application`. Presenter (`<сценарий>-presenter.mjs`, по одному на use case) превращает результат use case в текст ответа. Готовый текст или фото отправляет роутер команд через `adapter`.
 - Корневой `src/index.mjs` только собирает запуск бота.
 
 Поток: `presentation` → `application` → `adapter`; ответ пользователю: `presentation` → presenter → `adapter`.
@@ -21,7 +21,9 @@
 
 Импорты идут только в одну сторону: `presentation → application → adapter`, обратных нет. `application` не импортирует `presentation`: presenter лежит в `presentation`, его вызывает роутер команд, а use case о presenter'е не знает и возвращает только данные.
 
-`presentation` импортирует `adapter` напрямую только ради Telegram: роутер команд отправляет готовый текст через Telegram API Client. Внешние сервисы данных (курсы, погода, шутки) вызывает только use case.
+`presentation` импортирует `adapter` напрямую только ради Telegram: роутер команд отправляет готовый текст или фото через Telegram API Client. Внешние сервисы данных (курсы, погода, шутки, фото собак) вызывает только use case.
+
+Маршрут возвращает `{ text }` или `{ photoUrl, failureText }`; что отправить, решает роутер команд. Use case возвращает адрес картинки данными, presenter — только строки.
 
 ### Именование presenter'ов
 
@@ -34,7 +36,7 @@
 
 - `docs/specs/` — ТЗ, источник требований. Диаграммы описывают целевое состояние по ним.
 - `docs/use-cases/user/uc-<сценарий>.puml` — сценарии глазами пользователя, бот как чёрный ящик.
-- `docs/c4/` — C4: `01-context`, `02-container` (продакшен), `04-deployment-local` (локальная разработка с туннелем) и `04-deployment-production` (Render); компоненты разбиты по сценариям: `03-component.puml` — обзор всех компонентов без связей внутри сценариев, `03-component-<сценарий>.puml` — связи одного сценария (`convert-currency`, `get-weather`, `get-joke`, `simple-replies`).
+- `docs/c4/` — C4: `01-context`, `02-container` (продакшен), `04-deployment-local` (локальная разработка с туннелем) и `04-deployment-production` (Render); компоненты разбиты по сценариям: `03-component.puml` — обзор всех компонентов без связей внутри сценариев, `03-component-<сценарий>.puml` — связи одного сценария (`convert-currency`, `get-weather`, `get-joke`, `get-dog-photo`, `simple-replies`).
 - Имена совпадают везде: `uc-get-weather.puml` → `get-weather-use-case.mjs`, `get-weather-presenter.mjs`, компоненты `Get Weather Use Case` и `Get Weather Presenter`.
 - Диаграммы хранятся только как `.puml`, SVG в репозиторий не кладём.
 - Новая команда = маршрут в `telegram-command-router.mjs` + use case + presenter + `uc-<сценарий>.puml` + `03-component-<сценарий>.puml`; в обзоре `03-component.puml` — новые компоненты и строка в заметке со списком сценариев.
@@ -52,6 +54,14 @@
 5. 😄 перед шуткой обоих видов; переводы строк внутри шутки из одной части сохраняются.
 6. Адрес — `JOKE_API_URL` в `config.mjs`, по умолчанию `https://v2.jokeapi.dev` (так проверяется AC-8 «неверный адрес в настройках»). Так же для остальных новых сервисов: `DOG_API_URL`, `HOLIDAYS_API_URL`, `FACT_API_URL`. Пустое значение в env роняет старт.
 7. Таймаут 5 с у всех новых адаптеров.
+
+### Dog CEO (`/dog`, сценарий `get-dog-photo`)
+
+Проверено запросами `curl` и по документации Telegram Bot API 08–09.12.2026.
+
+1. Запрос `GET /breeds/image/random`, без ключа. Успех — `{"message": "https://images.dog.ceo/...jpg", "status": "success"}`; принимаем только `status === "success"` и `message`, начинающийся с `https://`. Всё остальное (`HTTP 404 {"status": "error"}`, `404` с HTML при неверном адресе в `DOG_API_URL`, не JSON, таймаут) → «Сервис с фото собак сейчас недоступен».
+2. Use case возвращает `{ status: "ok", photoUrl }` или `{ status: "unavailable" }`; presenter даёт только тексты ошибок (`unavailable`, `photoNotSent`); роутер выбирает `sendPhoto` или `sendMessage`.
+3. Telegram сам скачивает картинку по URL (лимит 5 МБ). Ответ `ok: false` на `sendPhoto` → `sendMessage` с `failureText` «Не получилось отправить фото» (AC-6), без повтора. Подписи у фото нет.
 
 ## Стиль работы
 

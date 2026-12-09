@@ -10,6 +10,7 @@ System_Ext(cloudflare, "Cloudflare Quick Tunnel", "Временный публи
 System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в городах")
 System_Ext(jokeapi, "JokeAPI", "Случайные шутки")
+System_Ext(dogceo, "Dog CEO", "Случайные фото собак")
 
 Deployment_Node(dev_machine, "Компьютер разработчика", "macOS") {
     Deployment_Node(cloudflared, "cloudflared", "процесс, pnpm tunnel", "Клиент туннеля до порта 4000")
@@ -30,10 +31,11 @@ Rel(user, telegram, "Пишет команды и читает ответы")
 Rel(telegram, cloudflare, "Присылает обновления", "HTTPS, POST /telegram/webhook")
 Rel(cloudflare, cloudflared, "Передаёт запросы", "туннель Cloudflare")
 Rel(cloudflared, bot_server, "Передаёт запросы", "HTTP, порт 4000")
-Rel(bot_server, telegram, "Регистрирует webhook, отправляет ответы", "HTTPS, setWebhook, sendMessage")
+Rel(bot_server, telegram, "Регистрирует webhook, отправляет ответы и фото", "HTTPS, sendMessage, sendPhoto, setWebhook")
 Rel(bot_server, frankfurter, "Запрашивает курсы всех валют одним запросом", "HTTPS, GET /v2/rates?base=&quotes=")
 Rel(bot_server, weatherapi, "Запрашивает погоду с API-ключом", "HTTPS, GET /v1/current.json")
 Rel(bot_server, jokeapi, "Запрашивает случайную шутку без ключа", "HTTPS, GET /joke/<Категория>?safe-mode")
+Rel(bot_server, dogceo, "Запрашивает адрес случайного фото без ключа", "HTTPS, GET /breeds/image/random")
 
 SHOW_LEGEND()
 @enduml

@@ -9,7 +9,7 @@ System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода в гор�
 Container_Boundary(bot_server, "Webhook-сервер бота") {
     Boundary(presentation, "presentation", "Слой") {
         Component(webhook_router, "Webhook Router", "Hono Router", "Проверяет секретный токен, извлекает данные из update")
-        Component(command_router, "Command Router", "JavaScript Module", "Выбирает сценарий по первому слову, передаёт результат presenter'у, отправляет готовый текст")
+        Component(command_router, "Command Router", "JavaScript Module", "Выбирает сценарий по первому слову, передаёт результат presenter'у, отправляет готовый текст или фото")
         Component(args_parser, "Command Args Parser", "JavaScript Module", "Разбирает слова после команды в данные для use case")
         Component(weather_presenter, "Get Weather Presenter", "JavaScript Module", "Текст ответа: weather, cityMissing, cityNotFound, weatherUnavailable")
     }
@@ -19,7 +19,7 @@ Container_Boundary(bot_server, "Webhook-сервер бота") {
     }
 
     Boundary(adapter, "adapter", "Слой") {
-        Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения, регистрирует webhook")
+        Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения и фото, регистрирует webhook: sendMessage, sendPhoto, setWebhook")
         Component(weather_client, "Weather API Client", "JavaScript Module, fetch", "Получает текущую погоду")
     }
 }

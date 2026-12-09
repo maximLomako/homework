@@ -1,0 +1,43 @@
+@startuml 03-component-get-dog-photo
+!include <C4/C4_Component>
+
+title Component Diagram — сценарий /dog (Get Dog Photo)
+
+System_Ext(telegram, "Telegram", "Доставляет сообщения между пользователем и ботом")
+System_Ext(dogceo, "Dog CEO", "Случайные фото собак")
+
+Container_Boundary(bot_server, "Webhook-сервер бота") {
+    Boundary(presentation, "presentation", "Слой") {
+        Component(webhook_router, "Webhook Router", "Hono Router", "Проверяет секретный токен, извлекает данные из update")
+        Component(command_router, "Command Router", "JavaScript Module", "Выбирает сценарий по первому слову, передаёт результат presenter'у, отправляет готовый текст или фото")
+        Component(dog_photo_presenter, "Get Dog Photo Presenter", "JavaScript Module", "Только тексты ошибок: unavailable, photoNotSent")
+    }
+
+    Boundary(application, "application", "Слой") {
+        Component(dog_photo_uc, "Get Dog Photo Use Case", "JavaScript Module", "Получает адрес случайного фото, возвращает его данными: { status: ok, photoUrl } или unavailable")
+    }
+
+    Boundary(adapter, "adapter", "Слой") {
+        Component(telegram_client, "Telegram API Client", "JavaScript Module, fetch", "Отправляет сообщения и фото, регистрирует webhook: sendMessage, sendPhoto, setWebhook")
+        Component(dog_ceo_client, "Dog CEO API Client", "JavaScript Module, fetch", "Получает адрес случайной картинки, таймаут 5 с; успех только при status success и адресе https://, остальное → недоступен")
+    }
+}
+
+note as photo_sending
+    Маршрут /dog возвращает { photoUrl, failureText }
+    или { text }; что отправить, решает Command Router.
+    Telegram сам скачивает картинку по URL (лимит 5 МБ).
+    Ответ ok: false → sendMessage с failureText, без повтора.
+end note
+
+Rel(telegram, webhook_router, "Присылает /dog", "HTTPS, POST /telegram/webhook")
+Rel(webhook_router, command_router, "Передаёт сообщение")
+Rel(command_router, dog_photo_uc, "Получает результат с адресом фото")
+Rel(dog_photo_uc, dog_ceo_client, "Получает адрес случайного фото")
+Rel(command_router, dog_photo_presenter, "Получает тексты ошибок")
+Rel(command_router, telegram_client, "sendPhoto, при отказе sendMessage")
+Rel(dog_ceo_client, dogceo, "Запрашивает адрес случайного фото без ключа", "HTTPS, GET /breeds/image/random")
+Rel(telegram_client, telegram, "Вызывает Bot API", "HTTPS, sendPhoto, sendMessage")
+
+SHOW_LEGEND()
+@enduml
