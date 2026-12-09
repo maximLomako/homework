@@ -4,6 +4,7 @@ export const config = {
   telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET,
   weatherApiKey: process.env.WEATHER_API_KEY,
   jokeApiUrl: process.env.JOKE_API_URL ?? "https://v2.jokeapi.dev",
+  dogApiUrl: process.env.DOG_API_URL ?? "https://dog.ceo/api",
   publicUrl: process.env.PUBLIC_URL,
   port: Number(process.env.PORT ?? 4000),
 };
