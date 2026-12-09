@@ -11,5 +11,8 @@ export const parseConvertArgs = (args) => {
   return { amount: Number(amountText.replace(",", ".")), from, to };
 };
 
+// "/joke programming" → { category: "programming" }; лишние слова склеиваем, use case отклонит
+export const parseJokeArgs = (args) => ({ category: args.join(" ") });
+
 // "/weather New York" → { city: "New York" }
 export const parseWeatherArgs = (args) => ({ city: args.join(" ") });
