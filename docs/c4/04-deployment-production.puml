@@ -16,7 +16,7 @@ System_Ext(nager, "Nager.Date", "Государственные праздник
 System_Ext(uselessfacts, "Useless Facts", "Случайные факты")
 
 Deployment_Node(render, "Render", "render.com, Blueprint render.yaml") {
-    Deployment_Node(web_service, "Web Service ask-me-bot-week2", "plan free, healthCheckPath /health") {
+    Deployment_Node(web_service, "Web Service homework-week2", "plan free, healthCheckPath /health") {
         Deployment_Node(node_runtime, "Node.js 24", "процесс, pnpm start, порт от Render") {
             Container(bot_server, "Webhook-сервер бота", "Node.js, Hono", "Принимает обновления, определяет команду, готовит и отправляет ответ")
         }

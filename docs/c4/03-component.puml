@@ -12,7 +12,7 @@ System_Ext(nager, "Nager.Date", "Государственные праздник
 System_Ext(uselessfacts, "Useless Facts", "Случайные факты")
 
 Container_Boundary(bot_server, "Webhook-сервер бота") {
-    Component(bootstrap, "Запуск", "JavaScript Module", "Поднимает HTTP-сервер и регистрирует webhook")
+    Component(bootstrap, "Запуск", "JavaScript Module", "Поднимает HTTP-сервер, отвечает на GET /health (200, status ok) и регистрирует webhook")
 
     Boundary(presentation, "presentation", "Слой") {
         Component(webhook_router, "Webhook Router", "Hono Router", "Проверяет секретный токен, извлекает данные из update")
@@ -45,7 +45,7 @@ Container_Boundary(bot_server, "Webhook-сервер бота") {
         Component(weather_client, "Weather API Client", "JavaScript Module, fetch", "Получает текущую погоду")
         Component(joke_client, "Joke API Client", "JavaScript Module, fetch", "Получает шутку в безопасном режиме, таймаут 5 с; error code 106 → нет шуток, остальные ошибки → недоступен")
         Component(dog_ceo_client, "Dog CEO API Client", "JavaScript Module, fetch", "Получает адрес случайной картинки, таймаут 5 с; успех только при status success и адресе https://, остальное → недоступен")
-        Component(nager_client, "Nager Date API Client", "JavaScript Module, fetch", "Получает страну и ближайшие праздники, таймаут 5 с; CountryInfo 404 → страны нет, остальные ошибки → недоступен")
+        Component(nager_client, "Nager Date API Client", "JavaScript Module, fetch", "Получает страну и ближайшие праздники, таймаут 5 с; CountryInfo 404 в JSON → страны нет, NextPublicHolidays 204 → пустой список, остальные ошибки → недоступен")
         Component(useless_facts_client, "Useless Facts API Client", "JavaScript Module, fetch", "Получает случайный факт на английском, таймаут 5 с; успех только при непустом text, остальное → недоступен")
     }
 }

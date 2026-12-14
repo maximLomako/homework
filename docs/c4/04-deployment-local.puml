@@ -40,6 +40,7 @@ Rel(bot_server, jokeapi, "Запрашивает случайную шутку �
 Rel(bot_server, dogceo, "Запрашивает адрес случайного фото без ключа", "HTTPS, GET /breeds/image/random")
 Rel(bot_server, nager, "Запрашивает страну и ближайшие праздники без ключа", "HTTPS, GET /CountryInfo/{код}, GET /NextPublicHolidays/{код}")
 Rel(bot_server, uselessfacts, "Запрашивает случайный факт без ключа", "HTTPS, GET /facts/random?language=en")
+Rel(telegram, dogceo, "Скачивает фото по URL", "HTTPS, images.dog.ceo")
 
 SHOW_LEGEND()
 @enduml
