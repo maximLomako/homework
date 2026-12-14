@@ -3,7 +3,7 @@
 services:
   - type: web
     # Имя сервиса на Render; если сервис с таким именем уже есть, Blueprint применится к нему, а не создаст новый
-    name: ask-me-bot-week2
+    name: homework-week2
     runtime: node
     plan: free
     # pnpm на Render уже установлен; на версию из packageManager в package.json он переключается сам.
