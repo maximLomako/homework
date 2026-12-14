@@ -1,6 +1,6 @@
 # Telegram-бот: /weather, /convert, /joke, /dog, /holidays, /fact
 
-Домашнее задание №2 курса AI Fullstack Engineer. Бот из домашки 1 переехал в слои `src/`, получил конфигурацию из переменных окружения, endpoint `/health`, деплой на Render и две новые команды `/joke` и `/dog`, а также ⭐ `/holidays` и `/fact`.
+Домашнее задание №2 курса AI Fullstack Engineer. Бот из домашки 1 переехал в слои `src/`, получил конфигурацию из переменных окружения, endpoint `/health`, деплой на Render и две новые команды `/joke` и `/dog`, а также ⭐ `/holidays`, `/fact` и пересчёт в несколько валют в `/convert`.
 
 - Бэкенд в продакшене: https://homework-week2-re0c.onrender.com
 - Health endpoint: https://homework-week2-re0c.onrender.com/health, отвечает `200` и `{"status":"ok"}`
@@ -28,7 +28,9 @@
 
 **`/fact`** ([Useless Facts](https://uselessfacts.jsph.pl/), поле `text`) присылает случайный факт на английском: короткая команда без аргументов, чтобы бот иногда просто развлекал. Проверка: `/fact` дважды подряд (обычно два разных факта), `/fact please` (лишнее слово игнорируется). Спецификация: [docs/specs/07-fact.md](docs/specs/07-fact.md).
 
-Обе команды сделаны по той же цепочке: спецификация, use case диаграмма, C4, адаптер, use case, presenter, маршрут в роутере.
+**`/convert` в несколько валют** ([Frankfurter](https://frankfurter.dev/)) пересчитывает сумму сразу в несколько валют, до пяти, одним сообщением и одним запросом к API. Проверка: `/convert 100 USD EUR RUB GBP` (три валюты), `/convert 100 USD EUR` (одна валюта, ответ как раньше), `/convert 100 USD EUR XXX` (неизвестная валюта), `/convert 1 USD EUR RUB GBP JPY CNY CHF` (больше пяти валют). Спецификация: [docs/specs/06-multi-currency.md](docs/specs/06-multi-currency.md).
+
+Все доработки сделаны по той же цепочке: спецификация, use case диаграмма, C4, адаптер, use case, presenter, маршрут в роутере.
 
 ## Архитектура
 
@@ -77,6 +79,8 @@ pnpm start               # читает .env, затем .env.local
 | `/weather Минск` | текущая погода (работает как в домашке 1) | smoke LIVE | ✅ |
 | `/convert 10 usd eur` | результат конвертации (работает как в домашке 1) | smoke LIVE | ✅ |
 | `/convert 100 USD EUR RUB` | пересчёт в обе валюты одним сообщением | smoke LIVE | ✅ |
+| `/convert 100 USD EUR XXX` | «Не знаю такую валюту (XXX)» и подсказка формата | smoke LIVE | ✅ |
+| `/convert 1 USD EUR RUB GBP JPY CNY CHF` | «Можно не больше 5 валют за раз» и подсказка формата | smoke LIVE | ✅ |
 | `/joke` | случайная шутка | smoke LIVE | ✅ |
 | `/joke programming` | шутка из категории Programming | smoke, smoke LIVE, прод | ✅ |
 | `/Joke@<имя_бота> PROGRAMMING` | шутка из категории Programming | smoke | ✅ |
